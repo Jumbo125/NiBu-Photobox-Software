@@ -92,8 +92,7 @@ $ExcludeDirs = @(
 )
 
 $ExcludeFiles = @(
-    "launcher\caddy_php_port.json"
-    "launcher\ops_manifest.json"
+    "launcher\caddy_port.json"
     "launcher\watchdog_pause.json"
     "launcher\last_action.txt"
     "launcher\watchdog_taskname.txt"
@@ -102,7 +101,6 @@ $ExcludeFiles = @(
     "changes_2026-08-25.md"
     "changes_datum.md"
     "debug.log"
-    "run_php_fcgi.ps1"
 )
 
 # Datei-Muster, die ueberall (rekursiv) ausgeschlossen werden

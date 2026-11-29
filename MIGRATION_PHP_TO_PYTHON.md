@@ -20,11 +20,11 @@ zu eliminieren.
 
 ---
 
-## STATUS: Pakete 1–5 fertig. NÄCHSTER SCHRITT: Paket 6 (Caddyfile).
+## STATUS: Pakete 1–8 technisch umgesetzt und geprüft.
 
-**Wichtig für den Nutzer:** Ausdrücklich nur bis Paket 5 gewünscht in dieser
-Session. Pakete 6–8 sind geplant, aber NICHT begonnen — erst auf Zuruf
-starten, nicht automatisch weitermachen.
+**Stand:** Die Pakete 6–8 wurden umgesetzt. Der technische Start-/Stopp- und
+API-Test ist erfolgreich; die noch offenen manuellen Hausbetriebs-Tests stehen
+bei Paket 8.
 
 ---
 
@@ -189,21 +189,18 @@ starten, nicht automatisch weitermachen.
 
 ---
 
-## Noch offen — NICHT begonnen, nur geplant (auf Zuruf starten)
+## Pakete 6–8
 
-- [ ] **Paket 6: Caddyfile anpassen + Dateien umbenennen**
-  - **WICHTIG, zuerst prüfen:** `booth/src/js/app/pb_dynamic_defaults.js`
-    existiert bereits (aus Paket 5), ist aber noch NIRGENDWO per
-    `<script src="...">` eingebunden — lädt also aktuell nie. Ohne diese
-    Einbindung bleiben die 3 dynamischen Pfad-Felder aus Paket 5 (Photo
-    storage folder, active_event config_path, General Settings
-    Active-Template-Path + Render-Config-Path) dauerhaft leer. Muss als
-    `<script src="src/js/app/pb_dynamic_defaults.js?v=20261127">`-Tag in
-    `index.html` ergänzt werden (gleiche Stelle wie die anderen
-    `src/js/app/*.js`-Includes, nach `app_bootstrap.js`, da
-    `pb_dynamic_defaults.js` von dort aus aufgerufen wird). Ohne diesen
-    Schritt ist Paket 5 funktional unvollständig, auch wenn der PHP-Code
-    schon weg ist.
+- [x] **Paket 6: Caddyfile anpassen + Dateien umbenennen — FERTIG**
+  - `pb_dynamic_defaults.js` ist nach `app_bootstrap.js` eingebunden.
+  - Caddy liefert statische Dateien ohne PHP-FastCGI; `/api/*` geht mit
+    unverändertem Pfad an den Python-Server.
+  - `index.php` und `editor/editor.php` sind jetzt `.html`; der Editor-iframe
+    nutzt den relativen Pfad `editor/editor.html`.
+  - **Bugfix Active Event:** Nach jedem ZIP-Import setzt Python
+    `config/config/config.json:activeTemplate.path` auf den vorhandenen Slot
+    `activeTemplate/1/` zurück. So kann ein Wechsel von mehreren Vorlagen auf
+    eine oder weniger Vorlagen nicht auf einen gelöschten Slot zeigen.
   - `Caddy/Caddyfile`: `php_fastcgi 127.0.0.1:{$PHP_PORT}`-Block entfernen
   - `index.php` → `index.html`, `editor/editor.php` → `editor/editor.html`
     umbenennen (Inhalt ist schon PHP-frei)
@@ -223,20 +220,34 @@ starten, nicht automatisch weitermachen.
     vorhanden) können nach erfolgreichem Test gelöscht werden — NICHT vorher,
     erst nach Paket 8
 
-- [ ] **Paket 7: `launcher/start.ps1` PHP-Start-Block entfernen**
-  - Ab Kommentar "PHP START" (~Zeile 477+ vor den Paket-4c-Änderungen, Zeile
-    verschiebt sich): `php-cgi.exe`-Start-Block entfernen/auskommentieren
-  - `$PhpExe`/`$PhpIni`-Existenzprüfungen (die aktuell mit `throw` abbrechen,
-    wenn PHP fehlt) ebenfalls entfernen, sonst startet gar nichts mehr sobald
-    der `php/`-Ordner weg ist
-  - `stop.ps1`: PHP-Stop-Block (`[4] PHP (exakter Pfad)`, `[5] PHP
-    (Port-Fallback)`) kann bleiben (stoppt einfach nichts, wenn PHP nicht
-    mehr existiert) oder ebenfalls entfernt werden — unkritisch
-  - **Scope-Hinweis:** Das ist der zweite (und letzte geplante) Launcher-Eingriff
-    dieser Migration, zusätzlich zu Paket 4c. Vorher kurz beim Nutzer
-    bestätigen, nicht automatisch.
-
-- [ ] **Paket 8: Echter Browser-Test**
+- [x] **Paket 7: `launcher/start.ps1` PHP-Start-Block entfernen — FERTIG**
+  - PHP-Startblock, PHP-Umgebungsvariablen, Port-Verarbeitung und die
+    verpflichtenden Prüfungen auf `php-cgi.exe`/`php.ini` entfernt.
+    Der Launcher startet damit auch ohne den `php/`-Ordner.
+  - `stop.ps1` beendet Hauptserver und Rescue-Server gezielt über den
+    Watchdog und besitzt nur noch sichere Prozess-/Port-Fallbacks.
+  - Alte PHP-Annahmen in Start-, Install-, Firewall-, Task- und
+    Port-Hilfsskripten wurden entfernt; der frühere PHP-Laufzeitordner ist
+    nicht mehr erforderlich.
+  - PowerShell-Syntax mit dem Parser geprüft: keine Fehler.
+- [x] **Paket 8: Technischer Browser-/API-Test**
+  - **Technischer Lauf am 2026-11-28 erfolgreich:** Dienste nach vollständigem
+    Stopp frisch über `launcher/start.ps1` gestartet. Caddy-Hauptseite,
+    `editor/editor.html`, dynamische Defaults und die getesteten `/api/*`-
+    Routen liefern `200` ohne PHP-Header. Die erwartete Fehlerantwort von
+    `/api/config` ohne Dateiparameter ist klar als JSON mit HTTP `400`.
+  - Watchdog-End-to-End geprüft: Hauptserver gestoppt, über Watchdog wieder
+    gestartet und anschließend `/ping` erfolgreich erreicht.
+  - Fehlerantworten der API sind als JSON mit HTTP-Status, `ok: false`,
+    `error_key` und verständlicher Meldung geprüft. Der aktive
+    Template-Slot wird nach einem ZIP-Import auf Slot 1 zurückgesetzt; kann
+    diese Konfiguration nicht geschrieben werden, antwortet die API mit HTTP
+    500 statt fälschlich Erfolg zu melden.
+  - **Noch manuell im geöffneten Browser/Hausbetrieb prüfen:** Capture mit
+    echter Kamera, Drucker-Test, Template-Import/-Export/-Asset-Upload und
+    die sichtbaren Modal-Workflows. Diese Aktionen wurden nicht automatisiert,
+    damit weder Fotos noch Druckaufträge oder Veranstaltungsdaten ausgelöst
+    bzw. verändert werden.
   - App starten (nach Paket 6+7), im Browser durchklicken:
     - Haupt-Capture-Flow (Fotos aufnehmen)
     - General Settings öffnen/speichern (inkl. der 3 dynamischen
@@ -302,22 +313,43 @@ starten, nicht automatisch weitermachen.
   `booth/editor/editor.php`, `booth/index.php` (PHP-frei)
 - `booth/editor/js/te_app_core.js` (test_print → `/pyapi/print/test`)
 
-**Noch unverändert, aber bald irrelevant (Paket 6/7):**
-- `Caddy/Caddyfile` (hat noch `php_fastcgi`-Block)
-- `php/` Ordner (php-cgi.exe, php.ini — kann nach Paket 8 gelöscht werden)
-- `launcher/start.ps1` PHP-Start-Block (Paket 7)
+**Bereinigt mit Paket 6/7:**
+- `Caddy/Caddyfile` nutzt keine `php_fastcgi`-Direktive mehr.
+- Der PHP-Laufzeitordner und PHP-spezifische Launcher-Helfer sind entfernt.
+- Der Launcher prüft und startet Caddy, Bridge, Python-Hauptserver und
+  Python-Rescue-Server.
 
 ---
 
 ## Wie man nach einem neuen Chat weitermacht
 
 1. Diese Datei lesen.
-2. "Noch offen"-Abschnitt oben = die verbleibende Arbeit. Mit Paket 6 einsteigen.
-3. **WICHTIG, bevor Paket 6 begonnen wird:** `pb_dynamic_defaults.js` muss noch
-   per `<script src="...">`-Tag in `index.html` (ehemals `index.php`)
-   eingebunden werden — aktuell existiert die Datei nur, wird aber nirgendwo
-   geladen. Ohne das bleiben die 3 dynamischen Pfad-Felder aus Paket 5 leer.
-4. Nach jedem abgeschlossenen Paket: Checkbox hier auf `[x]` setzen, kurze
+2. Bei weiteren Arbeiten zuerst die manuellen Hausbetriebs-Tests in Paket 8
+   beachten.
+3. Nach jedem abgeschlossenen Paket: Checkbox hier auf `[x]` setzen, kurze
    Notiz ergänzen (wie oben bei Paket 1-5 vorgemacht).
-5. **Nicht automatisch alle Pakete am Stück durchziehen** — der Nutzer hat
-   ausdrücklich gebeten, zwischendurch zu stoppen und den Stand zu besprechen.
+
+
+
+
+
+
+---
+### BUGS von vorherigem branch. muss hier auch angepasst werden, da dieser branch den bug noch beinhaltet hat.
+
+#### 1. Bug: activeTemplate.path zeigt nach ZIP-Import auf gelöschten/falschen Slot
+Kontext Multi-Slot-System: Das System unterstützt mehrere Template-Slots gleichzeitig (activeTemplate/1/, /2/, ... bis /N/), wenn bei einer Veranstaltung mehrere Templates zur Auswahl stehen sollen (z.B. Nutzer kann am Gerät zwischen Template A und B wählen). templateCount in active_event_config.json sagt, wie viele Slots aktuell gültig sind.
+
+Konkretes Fehlerszenario (dein Fall):
+
+Veranstaltung 1 hatte 2 Templates → Slots 1/ und 2/ angelegt, Nutzer hat am Gerät Slot 2 ausgewählt → activeTemplate.path = .../activeTemplate/2/.
+Neue Veranstaltung wird vorbereitet, diesmal nur 1 Template hochgeladen → Import löscht den gesamten activeTemplate/-Ordner und legt nur noch 1/ neu an (templateCount wird auf 1 aktualisiert).
+activeTemplate.path bleibt aber unverändert auf .../2/ stehen — weil bei nur 1 Template der Auswahlbildschirm gar nicht angezeigt wird (hasMultiple() ist false bei templateCount == 1), und nur dieser Auswahlbildschirm (applySelection()) den Pfad je neu setzt.
+Ergebnis: Capture versucht activeTemplate/2/template.xml zu lesen — Ordner existiert nicht mehr → template_not_found.
+Warum es bei "mehrere Templates" seltener/nie auffällt: Wenn die neue Veranstaltung wieder ≥2 Templates hat, wird der Auswahlbildschirm gezeigt, der Nutzer klickt einen Slot an, und applySelection() korrigiert den Pfad dabei beiläufig. Der Bug tritt also spezifisch dann auf, wenn von "mehrere Templates" auf "genau ein Template" gewechselt wird (oder generell: wenn der zuvor gewählte Slot-Index höher ist als die neue templateCount, z.B. vorher Slot 3 von 3, jetzt nur noch 2 Templates importiert).
+
+Mein Fix (PHP-Branch) deckt das ab:
+
+set_Active_template.php → write_active_template_path() setzt nach jedem Import — unabhängig davon ob 1 oder N Templates hochgeladen wurden — activeTemplate.path zwingend auf Slot 1 zurück. Das greift also auch bei deinem Fall (2→1), weil es nicht auf den Auswahlbildschirm angewiesen ist.
+Bei Imports mit mehreren Templates (N>1) landet der Zeiger dadurch zunächst auf Slot 1, bis der Nutzer im Auswahlbildschirm ggf. einen anderen Slot wählt — das ist unkritisch, da Slot 1 nach einem frischen Import garantiert existiert.
+Für den Python-Rewrite relevant: Die neue Import-Logik muss diese Rücksetzung unbedingt selbst übernehmen (z.B. immer auf Slot 1 zurücksetzen, oder prüfen ob der aktuell konfigurierte Slot-Index ≤ neue templateCount ist, sonst auf 1 fallen lassen) — sich auf den UI-Auswahlbildschirm zu verlassen reicht nachweislich nicht, weil der bei templateCount == 1 übersprungen wird und bei templateCount kleiner als vorher ebenfalls nicht zwingend aufgerufen wird.

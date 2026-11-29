@@ -147,6 +147,40 @@ def _write_template_count(booth_root: Path, count: int) -> bool:
         return False
 
 
+def _reset_active_template_path(booth_root: Path) -> bool:
+    """Point the general configuration at guaranteed-existing slot 1."""
+    cfg_path = booth_root / "config" / "config" / "config.json"
+    data: Dict[str, Any] = {}
+    if cfg_path.is_file():
+        try:
+            data = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+            if not isinstance(data, dict):
+                data = {}
+        except Exception:
+            data = {}
+
+    active_template = data.setdefault("activeTemplate", {})
+    if not isinstance(active_template, dict):
+        active_template = {}
+        data["activeTemplate"] = active_template
+
+    current = str(active_template.get("path") or "")
+    sep = "\\" if "\\" in current or os.name == "nt" else "/"
+    base = str(booth_root / "activeTemplate").rstrip("\\/")
+    if sep == "\\":
+        base = base.replace("/", "\\")
+    active_template["path"] = base + sep + "1" + sep
+
+    try:
+        tmp = str(cfg_path) + ".tmp"
+        cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        Path(tmp).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, cfg_path)
+        return True
+    except Exception:
+        return False
+
+
 def _resolve_active_template_xml(booth_root: Path) -> Optional[Path]:
     """Mirrors template_info.php / read_count_of_photos.php resolution order."""
     base = booth_root / "activeTemplate"
@@ -597,6 +631,17 @@ def set_active_template(handler, qs: Dict[str, Any], uploads: List[Dict[str, Any
 
     template_count = len(slots)
     config_written = _write_template_count(booth_root, template_count)
+    active_template_path_written = _reset_active_template_path(booth_root)
+
+    if not config_written or not active_template_path_written:
+        return handler._send_json(500, {
+            "ok": False,
+            "error_key": "api.upload.err.active_template_config_write_failed",
+            "error": "Vorlagen wurden importiert, aber die aktive Vorlage konnte nicht sicher auf Slot 1 gesetzt werden.",
+            "templateCount": template_count,
+            "configWritten": config_written,
+            "activeTemplatePathWritten": active_template_path_written,
+        })
 
     return handler._send_json(200, {
         "ok": True,
@@ -605,6 +650,7 @@ def set_active_template(handler, qs: Dict[str, Any], uploads: List[Dict[str, Any
         "multiSlot": True,
         "slots": slots,
         "configWritten": config_written,
+        "activeTemplatePathWritten": active_template_path_written,
         "templateXmlEntries": slots[0]["templateXmlEntries"] if slots else [],
         "templateXmlPath": slots[0]["templateXmlPath"] if slots else None,
         "extractedFiles": total_extracted,
@@ -640,6 +686,16 @@ def template_set_active(handler, qs: Dict[str, Any], body: Dict[str, Any]) -> No
 
     _rrmdir_contents(base)
     _rcopy(src, dst)
+    count_written = _write_template_count(booth_root, 1)
+    active_path_written = _reset_active_template_path(booth_root)
+    if not count_written or not active_path_written:
+        return handler._send_json(500, {
+            "ok": False,
+            "error_key": "api.template.err.active_template_config_write_failed",
+            "error": "Das Template wurde kopiert, aber die aktive Vorlage konnte nicht sicher konfiguriert werden.",
+            "templateCountWritten": count_written,
+            "activeTemplatePathWritten": active_path_written,
+        })
 
     return handler._send_json(200, {"ok": True, "templateName": name, "target": str(dst)})
 

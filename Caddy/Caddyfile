@@ -13,7 +13,6 @@
 #
 # Erwartete Umgebungsvariablen:
 #   CADDY_PORT  -> HTTP-Listen-Port für Caddy (Default z.B. 8050)
-#   PHP_PORT    -> PHP-FastCGI-Listen-Port (Default z.B. 8051)
 #   BRIDGE_PORT -> Port der Camera-Bridge-API (Default z.B. 8052)
 #   PY_PORT     -> Port der Python-API (Default z.B. 8053)
 # ------------------------------------------------------------
@@ -63,28 +62,17 @@
 		reverse_proxy 127.0.0.1:{$BRIDGE_PORT}
 	}
 
+	# Python-Web-API. Das /api-Prefix bleibt erhalten, da die Routen im
+	# Python-Server mit dem vollständigen Pfad registriert sind.
+	@webapi path /api/*
+	handle @webapi {
+		reverse_proxy 127.0.0.1:{$PY_PORT}
+	}
+
 	# --------------------------------------------------------
-	# Default-Handler:
-	# - PHP-Dateien werden via php_fastcgi ausgeführt
-	# - alles andere wird als statische Datei ausgeliefert
+	# Default-Handler: statische Dateien aus dem Dokument-Root ausliefern.
 	# --------------------------------------------------------
 	handle {
-
-		# PHP-FastCGI Upstream (php-cgi lauscht auf PHP_PORT).
-		php_fastcgi 127.0.0.1:{$PHP_PORT} {
-
-			# Timeout für Aufbau/Verbindung zum FastCGI-Upstream.
-			dial_timeout 3s
-
-			# Read/Write Timeouts für die Kommunikation mit dem Upstream.
-			read_timeout 15s
-			write_timeout 15s
-
-			# STDERR von PHP in Caddy-Logs aufnehmen (hilft beim Debugging).
-			capture_stderr
-		}
-
-		# Statische Dateien aus dem Dokument-Root ausliefern.
 		file_server
 	}
 }

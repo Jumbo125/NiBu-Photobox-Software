@@ -14,7 +14,7 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Write-Host "DEBUG: Web=$Web NoPause=$NoPause"
 Write-Host "=== NiBu Backend STOP ==="
 Write-Host "BaseDir: $BaseDir"
-Write-Host "Mode: $(if ($Web) { 'WEB (nur PHP + Caddy)' } else { 'FULL' })"
+Write-Host "Mode: $(if ($Web) { 'WEB (nur Caddy)' } else { 'FULL' })"
 
 try {
     $identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -115,19 +115,16 @@ function Get-EffectivePorts {
 
     $ports = [ordered]@{
         CaddyPort  = 8050
-        PhpPort    = 8051
         BridgePort = 8052
         PyPort     = 8053
+        WatchdogPort = 8054
     }
 
-    $caddyJsonPath = Join-Path $LauncherDir 'caddy_php_port.json'
-    $caddyJson = Read-JsonFirst -Paths @($caddyJsonPath) -Label 'caddy_php_port.json'
+    $caddyPortPath = Join-Path $LauncherDir 'caddy_port.json'
+    $caddyJson = Read-JsonFirst -Paths @($caddyPortPath) -Label 'caddy_port.json'
     if ($caddyJson) {
-        $caddy = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('CADDY_PORT', 'caddy_port', 'caddyPort'))
-        if ($null -ne $caddy) { $ports.CaddyPort = $caddy }
-
-        $php = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('PHP_PORT', 'php_port', 'phpPort'))
-        if ($null -ne $php) { $ports.PhpPort = $php }
+        $caddyFromConfig = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('CADDY_PORT', 'caddy_port', 'caddyPort'))
+        if ($null -ne $caddyFromConfig) { $ports.CaddyPort = $caddyFromConfig }
     }
 
     $apiJsonPaths = @(
@@ -151,10 +148,12 @@ function Get-EffectivePorts {
 
     $bridgeFromServer = $null
     $pyFromServer = $null
+    $watchdogFromServer = $null
     $serverJson = Read-JsonFirst -Paths $serverJsonPaths -Label 'server_config.json'
     if ($serverJson) {
         $bridgeFromServer = Get-PortOrNull (Get-FirstValue -Object $serverJson -Paths @('port', 'Port'))
         $pyFromServer = Get-PortOrNull (Get-FirstValue -Object $serverJson -Paths @('Python_ServerPort', 'python_server_port', 'pythonServerPort', 'PY_PORT', 'py_port', 'pyPort', 'PythonPort', 'pythonPort'))
+        $watchdogFromServer = Get-PortOrNull (Get-FirstValue -Object $serverJson -Paths @('WatchdogPort', 'watchdog_port', 'watchdogPort'))
 
         if ($null -eq $bridgeFromApi -and $null -ne $bridgeFromServer) {
             $ports.BridgePort = $bridgeFromServer
@@ -162,6 +161,9 @@ function Get-EffectivePorts {
 
         if ($null -ne $pyFromServer) {
             $ports.PyPort = $pyFromServer
+        }
+        if ($null -ne $watchdogFromServer) {
+            $ports.WatchdogPort = $watchdogFromServer
         }
     }
 
@@ -174,17 +176,24 @@ function Get-EffectivePorts {
 
 $LoadedPorts = Get-EffectivePorts -LauncherDir $ScriptDir -BaseDir $BaseDir -WarnOnMismatch
 $CaddyPort   = [int]$LoadedPorts.CaddyPort
-$PhpPort     = [int]$LoadedPorts.PhpPort
 $BridgePort  = [int]$LoadedPorts.BridgePort
 $PyPort      = [int]$LoadedPorts.PyPort
+$WatchdogPort = [int]$LoadedPorts.WatchdogPort
+$ServerConfigPath = Join-Path $BaseDir 'booth\tools\python_portable\server_config.json'
+$AuthKey = ''
+try {
+    if (Test-Path -LiteralPath $ServerConfigPath) {
+        $AuthKey = [string]((Get-Content -Raw -LiteralPath $ServerConfigPath | ConvertFrom-Json).AuthKey)
+    }
+}
+catch {
+    Write-Warning "AuthKey konnte nicht aus server_config.json gelesen werden: $($_.Exception.Message)"
+}
 
 # ============================================================
 # EXECUTABLE PATHS
 # ============================================================
 $CaddyExe  = Join-Path $BaseDir "caddy_windows_amd64.exe"
-
-$PhpExe    = Join-Path $BaseDir "php\php-cgi.exe"
-$PhpCliExe = Join-Path $BaseDir "php\php.exe"
 
 $BridgeExe = Join-Path $BaseDir "booth\tools\camerabridge\APIServer\Photobox.Bridge.ApiServer.exe"
 $PyExe     = Join-Path $BaseDir "booth\tools\python_portable\python.exe"
@@ -395,6 +404,28 @@ function Stop-PythonServerByCommandLine {
     }
 }
 
+function Invoke-WatchdogControl {
+    param(
+        [Parameter(Mandatory)][string]$Action,
+        [Parameter(Mandatory)][int]$Port,
+        [Parameter(Mandatory)][string]$ApiKey
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ApiKey)) {
+        Write-Warning "Watchdog-$Action wird uebersprungen: AuthKey fehlt."
+        return
+    }
+
+    try {
+        $body = @{ api_key = $ApiKey } | ConvertTo-Json -Compress
+        Invoke-WebRequest -UseBasicParsing -Method Post -Uri "http://127.0.0.1:$Port/$Action" -ContentType 'application/json' -Body $body -TimeoutSec 4 -ErrorAction Stop | Out-Null
+        Write-Host "    Watchdog-$Action erfolgreich angefordert"
+    }
+    catch {
+        Write-Warning "    Watchdog-$Action nicht erreichbar oder fehlgeschlagen: $($_.Exception.Message)"
+    }
+}
+
 function Show-PortStatus {
     param(
         [Parameter(Mandatory)]
@@ -444,19 +475,23 @@ Stop-ProcessesByExactPath -Label "[1] ProcDump (DEV optional)" -ExePaths $ProcDu
 Stop-ProcessesByExactPath -Label "[2] Caddy (exakter Pfad)" -ExePaths @($CaddyExe)
 Stop-ProcessByPorts      -Label "[3] Caddy (Port-Fallback)" -Ports @($CaddyPort)
 
-Stop-ProcessesByExactPath -Label "[4] PHP (exakter Pfad)" -ExePaths @($PhpExe, $PhpCliExe)
-Stop-ProcessByPorts       -Label "[5] PHP (Port-Fallback)" -Ports @($PhpPort)
-
 if (-not $Web) {
-    Stop-ProcessesByExactPath -Label "[6] Bridge (exakter Pfad)" -ExePaths @($BridgeExe)
-    Stop-ProcessByPorts       -Label "[7] Bridge (Port-Fallback)" -Ports @($BridgePort)
+    Stop-ProcessesByExactPath -Label "[4] Bridge (exakter Pfad)" -ExePaths @($BridgeExe)
+    Stop-ProcessByPorts       -Label "[5] Bridge (Port-Fallback)" -Ports @($BridgePort)
 
-    Stop-ProcessesByName      -Label "[8] Worker (Name-Fallback)" -Names @("CameraWorker", "worker")
+    Stop-ProcessesByName      -Label "[6] Worker (Name-Fallback)" -Names @("CameraWorker", "worker")
 
-    Stop-PythonServerByCommandLine -ScriptPath $PyServer -Label "9] Python Server (python_server.py)"
-    Stop-ProcessByPorts            -Label "[10] Python (Port-Fallback)" -Ports @($PyPort)
+    Write-Host '[7] Python-Hauptserver (ueber Watchdog)'
+    Invoke-WatchdogControl -Action 'stop' -Port $WatchdogPort -ApiKey $AuthKey
+    Start-Sleep -Milliseconds 500
+    Stop-PythonServerByCommandLine -ScriptPath $PyServer -Label '8] Python Server (Fallback nach Kommandozeile)'
+    Stop-ProcessByPorts            -Label '[9] Python (Port-Fallback)' -Ports @($PyPort)
 
-    Stop-PythonServerByCommandLine -ScriptPath $WatchdogServer -Label "11] Watchdog Helper (watchdog_server.py)"
+    Write-Host '[10] Python-Rescue-Server (HTTP-Shutdown)'
+    Invoke-WatchdogControl -Action 'shutdown' -Port $WatchdogPort -ApiKey $AuthKey
+    Start-Sleep -Milliseconds 500
+    Stop-PythonServerByCommandLine -ScriptPath $WatchdogServer -Label '11] Watchdog Helper (Fallback nach Kommandozeile)'
+    Stop-ProcessByPorts -Label '[12] Watchdog (Port-Fallback)' -Ports @($WatchdogPort)
 }
 
 Start-Sleep -Seconds 1
@@ -464,7 +499,7 @@ Start-Sleep -Seconds 1
 # ============================================================
 # PORTS PRUEFEN
 # ============================================================
-Show-PortStatus -Ports @($CaddyPort, $PhpPort, $BridgePort, $PyPort)
+Show-PortStatus -Ports @($CaddyPort, $BridgePort, $PyPort, $WatchdogPort)
 
 if (-not $IsAdmin) {
     Write-Warning "Diese Stop-Instanz laeuft nicht als Administrator. Wenn noch Prozesse auf Session 0 / SYSTEM laufen, bitte stop.bat bzw. PowerShell einmal 'Als Administrator' starten oder ueber denselben Task-/SYSTEM-Kontext stoppen."

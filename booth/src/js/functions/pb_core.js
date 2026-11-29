@@ -123,6 +123,30 @@
   PB.showMsg = PB.showMsg || window.showMsg;
 
   /**
+   * Liefert eine verständliche API-Fehlermeldung aus einer jQuery-AJAX-Response.
+   * Python-API-Fehler liefern JSON (error/message/error_key); bei einem nicht
+   * erreichbaren Upstream bleibt mindestens ein eindeutiger Verbindungsfehler.
+   */
+  PB.apiErrorMessage = PB.apiErrorMessage || function (xhr, status, fallback) {
+    let payload = xhr && xhr.responseJSON;
+    if (!payload && xhr && xhr.responseText) {
+      try { payload = JSON.parse(xhr.responseText); } catch (_) {}
+    }
+
+    if (payload && typeof payload === "object") {
+      const error = String(payload.error || payload.error_key || "").trim();
+      const message = String(payload.message || payload.detail || "").trim();
+      if (error && message && error !== message) return error + ": " + message;
+      if (message || error) return message || error;
+    }
+
+    const code = Number(xhr && xhr.status);
+    if (code === 0) return "Keine Verbindung zum lokalen Python-Server.";
+    if (code) return "Lokaler API-Server antwortet mit HTTP " + code + ".";
+    return fallback || status || "Unbekannter API-Fehler.";
+  };
+
+  /**
    * Setzt einen Wert in einem Objekt über einen Dot-Path (z.B. 'camera.device.id').
    */
   PB._setDeep =
@@ -294,11 +318,11 @@
           }
         })
         .fail(function (xhr, status) {
-          const st = status || t("zip.upload.request_failed", "request failed");
-          const errText = t("zip.upload.error_prefix", "ZIP upload error: ") + st;
+          const detail = PB.apiErrorMessage(xhr, status, t("zip.upload.request_failed", "request failed"));
+          const errText = t("zip.upload.error_prefix", "ZIP upload error: ") + detail;
           (PB._dbg || console.warn)("[ZIP] ajax fail", status, xhr);
           PB.showMsg(errText, "danger");
-          dfd.reject(errText);
+          dfd.reject(xhr, status, errText);
         });
 
       return dfd.promise();

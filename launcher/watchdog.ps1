@@ -13,10 +13,10 @@
 $debug_log = $true
 
 # ===================== BASIS =====================
-$BaseDir   = "C:\Users\Nibelungenbox\Desktop\NibuPhotoBox"
+$BaseDir   = "C:\Users\AndreasRottmann\Desktop\photo-software"
 $CaddyPort = [int]"8050"
-$PhpPort   = [int]"8051"
 $BridgePort = [int]"8052"
+$PythonPort = [int]"8053"
 
 $LauncherDir  = Join-Path $BaseDir "launcher"
 $StartFullBat = Join-Path $LauncherDir "start.bat"
@@ -86,8 +86,7 @@ try {
     LogD ("Paths: LogFile={0}" -f $LogFile)
     LogD ("Paths: StopFile={0}" -f $StopFile)
     LogD ("Paths: BootAttemptFile={0}" -f $BootAttemptFile)
-    LogD ("Ports: caddy={0} php={1}" -f $CaddyPort, $PhpPort)
-    LogD ("Ports: bridge={0}" -f $BridgePort)
+    LogD ("Ports: caddy={0} bridge={1} python={2}" -f $CaddyPort, $BridgePort, $PythonPort)
   }
 } catch {}
 
@@ -176,7 +175,7 @@ $script:FullStartAlreadyUsed = $false
 
 # ===================== HEALTH =====================
 $HealthCaddy = "http://127.0.0.1:$CaddyPort/watchdog/_health.txt"
-$HealthPhp   = "http://127.0.0.1:$CaddyPort/watchdog/_php_ping.php"
+$HealthPython = "http://127.0.0.1:$CaddyPort/pyapi/ping"
 $HealthApi   = "http://127.0.0.1:$BridgePort/api/status"
 
 function HttpOk([string]$url, [string]$expect) {
@@ -197,7 +196,7 @@ function HttpOk([string]$url, [string]$expect) {
 }
 
 function HealthOk {
-  (HttpOk $HealthCaddy "OK") -and (HttpOk $HealthPhp "OK")
+  (HttpOk $HealthCaddy "OK") -and (HttpOk $HealthPython '"ok"')
 }
 
 function ApiHealthOk {
@@ -262,9 +261,9 @@ function Start-Web {
 
   } else {
 
-    Log "RESTART -> WEB-ONLY (start_only_web.bat)"
-    [Console]::WriteLine("[NiBuBox Watchdog] Neustart -> starte Webserver (start_only_web.bat)...")
-    Run-Bat $StartWebBat "/nopause" | Out-Null
+    Log "RESTART -> FULL START (start.bat)"
+    [Console]::WriteLine("[NiBuBox Watchdog] Neustart -> starte Backend (start.bat)...")
+    Run-Bat $StartFullBat "/nopause" | Out-Null
   }
 
   $script:lastRestart      = $now

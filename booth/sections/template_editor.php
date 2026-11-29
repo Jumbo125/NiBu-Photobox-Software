@@ -32,7 +32,7 @@ Modal: Template Editor (90vw)
                 <div id="template-editor-container" class="p-3">
                     <div class="text-center text-secondary">
                     <iframe
-    src="http://localhost:8050/editor/editor.php"
+    src="editor/editor.html"
     title="Template Editor"
     loading="lazy"
 ></iframe>
