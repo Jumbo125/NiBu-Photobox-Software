@@ -33,6 +33,7 @@ php/
 
 !booth/tools/python_portable/webapi/
 !booth/tools/python_portable/webapi/*
+booth/tools/python_portable/webapi/__pycache__/*
 
 # Externe Vendor-Libraries (Bootstrap, jQuery, Fabric.js) - nicht weitergeben
 booth/src/js/bootstrap.bundle.min.js
