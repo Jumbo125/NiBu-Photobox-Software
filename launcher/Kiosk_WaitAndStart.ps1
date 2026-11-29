@@ -112,7 +112,10 @@ function Test-HttpOk {
   )
 
   try {
-    if ($Url -like '*?*') { $sep = '&' } else { $sep = '?' }
+    # `-like '*?*'` treats `?` as a wildcard and therefore matched every
+    # non-empty URL.  That appended `&t=...` to the path (not a query
+    # string), causing the Caddy health check to return 404.
+    if ($Url.Contains('?')) { $sep = '&' } else { $sep = '?' }
     $u = "$Url${sep}t=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"
 
     $req = [System.Net.WebRequest]::Create($u)
