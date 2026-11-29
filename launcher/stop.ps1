@@ -200,14 +200,6 @@ $PyExe     = Join-Path $BaseDir "booth\tools\python_portable\python.exe"
 $PyServer  = Join-Path $BaseDir "booth\tools\python_portable\python_server.py"
 $WatchdogServer = Join-Path $BaseDir "booth\tools\python_portable\watchdog_server.py"
 
-$DevDir       = Join-Path $BaseDir "DEV"
-$ProcDumpDir  = Join-Path $DevDir "ProcDump"
-$ProcDumpExes = @(
-    (Join-Path $ProcDumpDir "procdump.exe"),
-    (Join-Path $ProcDumpDir "procdump64.exe"),
-    (Join-Path $ProcDumpDir "procdump64a.exe")
-)
-
 # ============================================================
 # HILFSFUNKTIONEN
 # ============================================================
@@ -470,28 +462,26 @@ function Show-PortStatus {
 # ============================================================
 # STOP LOGIK
 # ============================================================
-Stop-ProcessesByExactPath -Label "[1] ProcDump (DEV optional)" -ExePaths $ProcDumpExes
-
-Stop-ProcessesByExactPath -Label "[2] Caddy (exakter Pfad)" -ExePaths @($CaddyExe)
-Stop-ProcessByPorts      -Label "[3] Caddy (Port-Fallback)" -Ports @($CaddyPort)
+Stop-ProcessesByExactPath -Label "[1] Caddy (exakter Pfad)" -ExePaths @($CaddyExe)
+Stop-ProcessByPorts      -Label "[2] Caddy (Port-Fallback)" -Ports @($CaddyPort)
 
 if (-not $Web) {
-    Stop-ProcessesByExactPath -Label "[4] Bridge (exakter Pfad)" -ExePaths @($BridgeExe)
-    Stop-ProcessByPorts       -Label "[5] Bridge (Port-Fallback)" -Ports @($BridgePort)
+    Stop-ProcessesByExactPath -Label "[3] Bridge (exakter Pfad)" -ExePaths @($BridgeExe)
+    Stop-ProcessByPorts       -Label "[4] Bridge (Port-Fallback)" -Ports @($BridgePort)
 
-    Stop-ProcessesByName      -Label "[6] Worker (Name-Fallback)" -Names @("CameraWorker", "worker")
+    Stop-ProcessesByName      -Label "[5] Worker (Name-Fallback)" -Names @("CameraWorker", "worker")
 
-    Write-Host '[7] Python-Hauptserver (ueber Watchdog)'
+    Write-Host '[6] Python-Hauptserver (ueber Watchdog)'
     Invoke-WatchdogControl -Action 'stop' -Port $WatchdogPort -ApiKey $AuthKey
     Start-Sleep -Milliseconds 500
-    Stop-PythonServerByCommandLine -ScriptPath $PyServer -Label '8] Python Server (Fallback nach Kommandozeile)'
-    Stop-ProcessByPorts            -Label '[9] Python (Port-Fallback)' -Ports @($PyPort)
+    Stop-PythonServerByCommandLine -ScriptPath $PyServer -Label '7] Python Server (Fallback nach Kommandozeile)'
+    Stop-ProcessByPorts            -Label '[8] Python (Port-Fallback)' -Ports @($PyPort)
 
-    Write-Host '[10] Python-Rescue-Server (HTTP-Shutdown)'
+    Write-Host '[9] Python-Rescue-Server (HTTP-Shutdown)'
     Invoke-WatchdogControl -Action 'shutdown' -Port $WatchdogPort -ApiKey $AuthKey
     Start-Sleep -Milliseconds 500
-    Stop-PythonServerByCommandLine -ScriptPath $WatchdogServer -Label '11] Watchdog Helper (Fallback nach Kommandozeile)'
-    Stop-ProcessByPorts -Label '[12] Watchdog (Port-Fallback)' -Ports @($WatchdogPort)
+    Stop-PythonServerByCommandLine -ScriptPath $WatchdogServer -Label '10] Watchdog Helper (Fallback nach Kommandozeile)'
+    Stop-ProcessByPorts -Label '[11] Watchdog (Port-Fallback)' -Ports @($WatchdogPort)
 }
 
 Start-Sleep -Seconds 1
