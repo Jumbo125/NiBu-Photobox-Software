@@ -60,6 +60,11 @@
   "state.no": "NEIN",
   "state.error": "FEHLER",
 
+  "adv.status.firewall.installed": "Alle Firewall-Regeln sind installiert.",
+  "adv.status.firewall.rulesMissing": "Firewall-Regeln fehlen: {rules}. Bitte \"Firewall installieren\" ausführen.",
+  "adv.status.task.installed": "Taskplaner-Aufgabe \"{taskName}\" ist installiert.",
+  "adv.status.task.notInstalled": "Taskplaner-Aufgabe \"{taskName}\" ist nicht installiert. Bitte \"Taskplaner installieren\" ausführen.",
+
   "log.manualRefreshStart": "[{time}] Manuelles Refresh: gestartet",
   "log.manualRefreshDone": "[{time}] Manuelles Refresh: fertig -> {summary}",
   "log.advRefreshStart": "[{time}] Advanced Refresh: gestartet",

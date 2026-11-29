@@ -60,6 +60,11 @@
   "state.no": "NO",
   "state.error": "ERROR",
 
+  "adv.status.firewall.installed": "All firewall rules are installed.",
+  "adv.status.firewall.rulesMissing": "Firewall rules are missing: {rules}. Please run \"Install firewall rules\".",
+  "adv.status.task.installed": "Task Scheduler task \"{taskName}\" is installed.",
+  "adv.status.task.notInstalled": "Task Scheduler task \"{taskName}\" is not installed. Please run \"Install Task Scheduler\".",
+
   "log.manualRefreshStart": "[{time}] Manual refresh: started",
   "log.manualRefreshDone": "[{time}] Manual refresh: done -> {summary}",
   "log.advRefreshStart": "[{time}] Advanced refresh: started",

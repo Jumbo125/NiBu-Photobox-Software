@@ -299,17 +299,17 @@ try {
   $BaseDir = Split-Path -Parent $LauncherDir
 
   if (-not (Test-Path -LiteralPath $ManifestPath)) {
-    Write-JsonAndExit @{ allOk=$false; error='ops_manifest.json missing' } 2
+    Write-JsonAndExit @{ statusCode='firewall_check_error'; allOk=$false; error='ops_manifest.json missing' } 2
   }
 
   try {
     $m = Get-Content -Raw -LiteralPath $ManifestPath | ConvertFrom-Json
   } catch {
-    Write-JsonAndExit @{ allOk=$false; error=('ops_manifest.json invalid: ' + $_.Exception.Message) } 2
+    Write-JsonAndExit @{ statusCode='firewall_check_error'; allOk=$false; error=('ops_manifest.json invalid: ' + $_.Exception.Message) } 2
   }
 
   if ($null -eq $m.firewallRules) {
-    Write-JsonAndExit @{ allOk=$false; error='firewallRules missing' } 2
+    Write-JsonAndExit @{ statusCode='firewall_check_error'; allOk=$false; error='firewallRules missing' } 2
   }
 
   $effectivePorts = Get-EffectivePorts -LauncherDir $LauncherDir -BaseDir $BaseDir -WarnOnMismatch
@@ -351,10 +351,12 @@ try {
     }
   }
 
-  $allOk = ($out.Count -gt 0) -and (($out | Where-Object { -not $_.freigegeben }).Count -eq 0)
-  Write-JsonAndExit @{ allOk=$allOk; ports=$out } 0
+  $missingRules = @($out | Where-Object { -not $_.freigegeben })
+  $allOk = ($out.Count -gt 0) -and ($missingRules.Count -eq 0)
+  $statusCode = if ($allOk) { 'firewall_ok' } else { 'firewall_rules_missing' }
+  Write-JsonAndExit @{ statusCode=$statusCode; allOk=$allOk; ports=$out; missingRules=$missingRules } $(if ($allOk) { 0 } else { 1 })
 }
 catch {
   try { Dbg ('FATAL: ' + $_.Exception.Message) } catch {}
-  Write-JsonAndExit @{ allOk=$false; error=$_.Exception.Message } 2
+  Write-JsonAndExit @{ statusCode='firewall_check_error'; allOk=$false; error=$_.Exception.Message } 2
 }

@@ -14,7 +14,7 @@ if exist "%TASKFILE%" (
 
 if "%TASKNAME%"=="" (
   if not exist "%MANIFEST%" (
-    echo ERROR: watchdog_taskname.txt und ops_manifest.json fehlen.
+    echo {"statusCode":"task_check_error","error":"watchdog_taskname.txt und ops_manifest.json fehlen"}
     exit /b 2
   )
 
@@ -25,15 +25,15 @@ if "%TASKNAME%"=="" (
 )
 
 if "%TASKNAME%"=="" (
-  echo ERROR: Taskname fehlt in watchdog_taskname.txt und ops_manifest.json
+  echo {"statusCode":"task_check_error","error":"Taskname fehlt in watchdog_taskname.txt und ops_manifest.json"}
   exit /b 2
 )
 
 schtasks /Query /TN "%TASKNAME%" >nul 2>&1
 if %errorlevel%==0 (
-  echo INSTALLED: %TASKNAME%
+  echo {"statusCode":"task_installed","installed":true,"taskName":"%TASKNAME%"}
   exit /b 0
 )
 
-echo NOT_INSTALLED: %TASKNAME%
+echo {"statusCode":"task_not_installed","installed":false,"taskName":"%TASKNAME%"}
 exit /b 1
