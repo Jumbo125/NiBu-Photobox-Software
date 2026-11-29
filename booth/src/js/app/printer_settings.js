@@ -300,7 +300,10 @@
   // =============================================================
   // OPEN PRINTER SETTINGS (dialog)
   // =============================================================
-  // DevTools-Test:
+  // In der Fotobox-WebView2-App oeffnet der Host den nativen Dialog selbst.
+  // Das ist wichtig, damit der Dialog auch ueber dem Kiosk-Fenster liegt.
+  // Aus einem normalen Browser bleibt die bisherige Python-API als Fallback.
+  // DevTools-Test fuer den Browser-Fallback:
   // await PB._callPrinterApi('/printers/dialog', {
   //   method: 'POST',
   //   body: new URLSearchParams({ printer: 'DNP QW410 (MOCK)', kind: 'preferences' })
@@ -309,17 +312,25 @@
     const $btn = $(this);
     const oldText = $btn.text();
 
-    const printer = String($('#pbPrinterSelect').val() || '').trim();
-    if (!printer) {
-      return showToast(
-        tr('general.settings.no_printer_selected', 'No printer selected'),
-        'warning'
-      );
-    }
-
     $btn.prop('disabled', true).text(tr('common.opening_short', 'Opening…'));
 
     try {
+      const hostApp = window.hostApp || null;
+      if (typeof hostApp?.printerProperties === 'function') {
+        await Promise.resolve(hostApp.printerProperties());
+        showToast(tr('general.settings.printer_opened', 'Printer settings opened'), 'success');
+        return;
+      }
+
+      const printer = String($('#pbPrinterSelect').val() || '').trim();
+      if (!printer) {
+        showToast(
+          tr('general.settings.no_printer_selected', 'No printer selected'),
+          'warning'
+        );
+        return;
+      }
+
       const body = new URLSearchParams({ printer, kind: 'preferences' });
 
       const res = await PB._callPrinterApi('/printers/dialog', {
