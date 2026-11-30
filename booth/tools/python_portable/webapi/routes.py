@@ -17,6 +17,7 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import tempfile
 import zipfile
@@ -42,6 +43,24 @@ except Exception:
 
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tiff", ".tif"}
 _ASSET_EXTS = {"png", "jpg", "jpeg", "webp"}
+
+# Only settings that are exposed by the settings dialogs are transferable.
+# Keep this list in one place: it is used by both settings export and import.
+_SETTINGS_ARCHIVE_FILES = (
+    "config/config/config.json",
+    "config/config/active_event_config.json",
+    "config/config/camera_config.json",
+    "config/config/render_config.json",
+    "config/config/pythonServerStart_config.json",
+    "config/config/print_config.json",
+    "tools/python_portable/server_config.json",
+    "tools/camerabridge/APIServer/ApiServer_settings.json",
+    "tools/camerabridge/Worker/appsettings.json",
+)
+_SETTINGS_ARCHIVE_FILE_SET = frozenset(_SETTINGS_ARCHIVE_FILES)
+_SETTINGS_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+_SETTINGS_MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024
+_SETTINGS_MAX_TOTAL_BYTES = 10 * 1024 * 1024
 
 
 def _sanitize_name(s: str) -> str:
@@ -214,6 +233,167 @@ def _resolve_active_template_xml(booth_root: Path) -> Optional[Path]:
         return flat.resolve()
 
     return None
+
+
+# -----------------------------------------------------------------
+# api/settings_export.php -> /api/settings_export
+# api/settings_import.php -> /api/settings_import
+# -----------------------------------------------------------------
+
+def settings_export(handler, qs: Dict[str, Any], body: Dict[str, Any]) -> None:
+    """Create an in-memory ZIP containing the explicitly allowed settings."""
+    booth_root = get_booth_root().resolve()
+    files: List[Tuple[Path, str]] = []
+
+    for relative_path in _SETTINGS_ARCHIVE_FILES:
+        path = booth_root / Path(relative_path)
+        try:
+            # Missing optional configuration files are intentionally omitted.
+            if not path.is_file() or path.is_symlink():
+                continue
+            resolved = path.resolve()
+            resolved.relative_to(booth_root)
+        except (OSError, ValueError):
+            continue
+        files.append((resolved, relative_path))
+
+    if not files:
+        return handler._send_json(500, {
+            "ok": False,
+            "error_key": "api.settings_export.err.no_files_available",
+            "error": "No configuration files are available for export.",
+        })
+
+    try:
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+            for path, relative_path in files:
+                zf.write(path, relative_path)
+        filename = f"photobooth-settings-{datetime.now():%Y-%m-%d_%H-%M-%S}.zip"
+        return handler._send_bytes(200, archive.getvalue(), "application/zip", extra_headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "X-Content-Type-Options": "nosniff",
+        })
+    except Exception:
+        return handler._send_json(500, {
+            "ok": False,
+            "error_key": "api.settings_export.err.create_failed",
+            "error": "Settings export could not be created.",
+        })
+
+
+def settings_import(handler, qs: Dict[str, Any], upload: Optional[Dict[str, Any]]) -> None:
+    """Validate and atomically activate settings from an uploaded ZIP archive."""
+    if upload is None or not isinstance(upload.get("data"), bytes):
+        return handler._send_json(400, {
+            "ok": False,
+            "error_key": "api.settings_import.err.no_valid_zip",
+            "error": "No valid ZIP file was uploaded.",
+        })
+
+    archive_bytes = upload["data"]
+    if not 0 < len(archive_bytes) <= _SETTINGS_MAX_UPLOAD_BYTES:
+        return handler._send_json(400, {
+            "ok": False,
+            "error_key": "api.settings_import.err.invalid_zip_size",
+            "error": "The ZIP file must be between 1 byte and 5 MB.",
+        })
+
+    prepared: List[Dict[str, Path | str]] = []
+    temporary_files: List[Path] = []
+    committed: List[Dict[str, Optional[Path] | Path | str]] = []
+    booth_root = get_booth_root().resolve()
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as zf:
+            total_uncompressed_size = 0
+            seen = set()
+            for info in zf.infolist():
+                relative_path = info.filename.replace("\\", "/")
+                if relative_path not in _SETTINGS_ARCHIVE_FILE_SET:
+                    continue
+                if relative_path in seen:
+                    raise ValueError("The ZIP archive contains a configuration file more than once.")
+                seen.add(relative_path)
+
+                size = info.file_size
+                if size < 0 or size > _SETTINGS_MAX_SINGLE_FILE_BYTES:
+                    raise ValueError("A configuration file in the ZIP archive is too large.")
+                total_uncompressed_size += size
+                if total_uncompressed_size > _SETTINGS_MAX_TOTAL_BYTES:
+                    raise ValueError("The ZIP archive contains too much configuration data.")
+
+                contents = zf.read(info)
+                try:
+                    decoded = json.loads(contents.decode("utf-8-sig"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise ValueError("The ZIP archive contains invalid JSON configuration data.") from exc
+                if not isinstance(decoded, (dict, list)):
+                    raise ValueError("Every imported configuration file must contain a JSON object or array.")
+
+                target = booth_root / Path(relative_path)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    target.parent.resolve().relative_to(booth_root)
+                except ValueError as exc:
+                    raise ValueError("An invalid target directory was requested for the configuration import.") from exc
+
+                fd, temporary_name = tempfile.mkstemp(prefix="settings_import_", dir=target.parent)
+                temporary_path = Path(temporary_name)
+                try:
+                    with os.fdopen(fd, "wb") as temp_file:
+                        temp_file.write(contents)
+                except Exception:
+                    temporary_path.unlink(missing_ok=True)
+                    raise
+                temporary_files.append(temporary_path)
+                prepared.append({"relative": relative_path, "target": target, "temporary": temporary_path})
+
+        if not prepared:
+            raise ValueError("The ZIP archive does not contain any supported settings files.")
+
+        backup_suffix = f".settings_import_{datetime.now():%Y%m%d_%H%M%S}_{secrets.token_hex(4)}.bak"
+        for file_info in prepared:
+            target = file_info["target"]
+            temporary = file_info["temporary"]
+            assert isinstance(target, Path) and isinstance(temporary, Path)
+            backup: Optional[Path] = None
+            if target.is_file():
+                backup = Path(str(target) + backup_suffix)
+                os.replace(target, backup)
+            try:
+                os.replace(temporary, target)
+            except Exception:
+                if backup is not None and backup.is_file():
+                    os.replace(backup, target)
+                raise RuntimeError("An imported configuration file could not be activated.")
+            temporary_files.remove(temporary)
+            committed.append({"relative": file_info["relative"], "target": target, "backup": backup})
+
+        return handler._send_json(200, {
+            "ok": True,
+            "imported": [str(file_info["relative"]) for file_info in committed],
+        })
+    except (OSError, RuntimeError, ValueError, zipfile.BadZipFile) as exc:
+        for file_info in reversed(committed):
+            target = file_info["target"]
+            backup = file_info["backup"]
+            assert isinstance(target, Path)
+            target.unlink(missing_ok=True)
+            if isinstance(backup, Path) and backup.is_file():
+                try:
+                    os.replace(backup, target)
+                except OSError:
+                    pass
+        return handler._send_json(400, {
+            "ok": False,
+            "error_key": "api.settings_import.err.import_failed",
+            "error": str(exc),
+        })
+    finally:
+        for temporary_path in temporary_files:
+            temporary_path.unlink(missing_ok=True)
 
 
 # -----------------------------------------------------------------

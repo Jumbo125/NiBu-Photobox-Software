@@ -2327,6 +2327,21 @@ please do not move.</textarea>
       </div><!-- /.modal-body -->
 
       <div class="modal-footer border-secondary">
+        <input type="file" id="settingsImportFile" class="d-none" accept=".zip,application/zip">
+
+        <button type="button" class="btn btn-outline-info btn-sm" id="btnImportSettings">
+          <i class="bi bi-upload me-1" aria-hidden="true"></i>
+          <span data-lang-key="overlay.settings.import">Import settings</span>
+        </button>
+
+        <a href="api/settings_export"
+          class="btn btn-outline-success btn-sm"
+          id="btnExportSettings"
+          download>
+          <i class="bi bi-download me-1" aria-hidden="true"></i>
+          <span data-lang-key="overlay.settings.export">Export settings</span>
+        </a>
+
         <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">
           <span data-lang-key="form.cancel">Cancel</span>
         </button>
@@ -5489,6 +5504,7 @@ UI liest/schreibt Werte dynamisch über data-json-* in config/camera_config.json
 <script src="src/js/app/preview_bindings.js?v=20261127"></script>
 <script src="src/js/app/modal_config_bindings.js?v=20261128"></script>
 <script src="src/js/app/modal_stack_bindings.js?v=20261127"></script>
+<script src="src/js/app/settings_import.js?v=20261130"></script>
 <script src="src/js/app/fullscreen_unlock_bindings.js?v=20261127"></script>
 <script src="src/js/app/windows_picker_bindings.js?v=20261127"></script>
 <script src="src/js/app/printer_settings.js?v=20261127"></script>

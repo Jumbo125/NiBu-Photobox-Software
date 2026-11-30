@@ -30,7 +30,7 @@ bei Paket 8.
 
 ## Status-Übersicht
 
-- [x] **Paket 1:** Alle 19 PHP-API-Dateien + Caddyfile gelesen und verstanden.
+- [x] **Paket 1:** Alle 21 PHP-API-Dateien + Caddyfile gelesen und verstanden.
 
 - [x] **Paket 2:** `booth/tools/python_portable/webapi/` angelegt
   - `__init__.py`, `config_io.py` (JSON read/write/merge/backup-Helpers),
@@ -41,9 +41,11 @@ bei Paket 8.
   - `_send_bytes()`-Helper ergänzt (in-memory ZIP-Export)
   - GET-Routen: `/api/config`, `/api/list_folders`, `/api/list_active_templates`,
     `/api/read_count_of_photos`, `/api/template_info`,
-    `/api/template_editor_lade_config`, `/api/template_editor_list_projects`
+    `/api/template_editor_lade_config`, `/api/template_editor_list_projects`,
+    `/api/settings_export`
   - POST-Routen (multipart VOR `parse_body()` abgefangen): `/api/set_active_template`,
-    `/api/template_editor_import`, `/api/template_editor_upload_asset` (multipart);
+    `/api/template_editor_import`, `/api/template_editor_upload_asset`,
+    `/api/settings_import` (multipart);
     `/api/config`, `/api/session_snapshot`, `/api/template_set_active`,
     `/api/template_editor_save_config`, `/api/template_editor_save`,
     `/api/template_editor_export` (JSON)
@@ -264,7 +266,7 @@ bei Paket 8.
 
 ---
 
-## Referenz: Alle 19 portierten API-Endpunkte
+## Referenz: Alle 21 portierten API-Endpunkte
 
 | Alt (PHP)                                   | Neu (Python, in `webapi/routes.py`)       | Methode | Hinweis |
 |---------------------------------------------|--------------------------------------------|---------|---------|
@@ -283,6 +285,8 @@ bei Paket 8.
 | `api/template_editor_export.php`            | `template_editor_export`                   | POST → ZIP bytes | zippt ganzen Template-Ordner |
 | `api/template_editor_import.php`            | `template_editor_import`                   | POST multipart | ZIP rein, XML parsen, layers[] raus |
 | `api/template_editor_upload_asset.php`      | `template_editor_upload_asset`             | POST multipart | einzelnes Bild-Asset hochladen |
+| `api/settings_export.php`                   | `settings_export`                           | GET → ZIP bytes | exportiert nur die freigegebenen Settings-Dateien |
+| `api/settings_import.php`                   | `settings_import`                           | POST multipart | validiert JSON und übernimmt die freigegebenen Settings-Dateien atomar mit Backups |
 | `api/python_server_restart.php`             | **entfällt**                               | —       | Bootstrap-Skript, nicht mehr nötig (Watchdog übernimmt) |
 | `api/test_print.php`                        | **entfällt**, nutzt natives `/print/test`  | —       | `templateName`→`template_dir` via `resolve_template_dir_for_name()` |
 | `api/cors.php`                              | **entfällt** (CORS macht `Handler._cors()` in python_server.py bereits für alle Routen) | — | |
@@ -308,6 +312,7 @@ bei Paket 8.
 - `booth/tools/python_portable/server_config.json` (`WatchdogPort` ergänzt)
 - `launcher/start.ps1`, `launcher/stop.ps1` (Watchdog Start/Stop)
 - Diverse `booth/src/js/**/*.js` (Pfade ohne `.php`, `startViaWatchdog`)
+- `booth/src/js/app/settings_import.js` (Settings-ZIP-Upload an die Python-API)
 - Alle 20 `booth/sections/*.php`, alle 9 `booth/editor/includes/*.php`,
   `booth/editor/editor.php`, `booth/index.php` (PHP-frei)
 - `booth/editor/js/te_app_core.js` (test_print → `/pyapi/print/test`)

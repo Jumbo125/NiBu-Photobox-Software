@@ -1371,6 +1371,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/config", "/api/list_folders", "/api/list_active_templates",
             "/api/read_count_of_photos", "/api/template_info",
             "/api/template_editor_lade_config", "/api/template_editor_list_projects",
+            "/api/settings_export",
         ):
             if webapi_routes is None:
                 return self._send_json(500, {"ok": False, "error": "webapi_import_failed", "detail": _WEBAPI_IMPORT_ERROR})
@@ -1389,6 +1390,8 @@ class Handler(BaseHTTPRequestHandler):
                 return webapi_routes.template_editor_lade_config(self, qs, {})
             if path == "/api/template_editor_list_projects":
                 return webapi_routes.template_editor_list_projects(self, qs, {})
+            if path == "/api/settings_export":
+                return webapi_routes.settings_export(self, qs, {})
 
         if path == "/ping":
             return self._send_json(200, {"ok": True})
@@ -1804,7 +1807,10 @@ class Handler(BaseHTTPRequestHandler):
         # abgefangen werden, sonst ist der Request-Body-Stream schon vom
         # generischen JSON/urlencoded-Parser konsumiert.
         # ------------------------------------------------------------------
-        if path in ("/api/set_active_template", "/api/template_editor_import", "/api/template_editor_upload_asset"):
+        if path in (
+            "/api/set_active_template", "/api/template_editor_import",
+            "/api/template_editor_upload_asset", "/api/settings_import",
+        ):
             if webapi_routes is None or webapi_parse_multipart is None:
                 return self._send_json(500, {"ok": False, "error": "webapi_import_failed", "detail": _WEBAPI_IMPORT_ERROR})
 
@@ -1823,6 +1829,11 @@ class Handler(BaseHTTPRequestHandler):
                 file_files = files.get("file") or []
                 upload = file_files[0] if file_files else None
                 return webapi_routes.template_editor_upload_asset(self, qs, fields, upload)
+
+            if path == "/api/settings_import":
+                zip_files = files.get("zip") or []
+                upload = zip_files[0] if zip_files else None
+                return webapi_routes.settings_import(self, qs, upload)
 
         data = parse_body(self)
 
