@@ -874,6 +874,25 @@
       </div><!-- /.modal-body -->
 
       <div class="modal-footer border-secondary">
+        <input type="file" id="settingsImportFile" class="d-none" accept=".zip,application/zip">
+
+        <button type="button" class="btn btn-outline-info btn-sm" id="btnImportSettings">
+          <i class="bi bi-upload me-1" aria-hidden="true"></i>
+          <span data-lang-key="overlay.settings.import">
+            <?= t('overlay.settings.import', 'Import settings') ?>
+          </span>
+        </button>
+
+        <a href="api/settings_export.php"
+          class="btn btn-outline-success btn-sm"
+          id="btnExportSettings"
+          download>
+          <i class="bi bi-download me-1" aria-hidden="true"></i>
+          <span data-lang-key="overlay.settings.export">
+            <?= t('overlay.settings.export', 'Export settings') ?>
+          </span>
+        </a>
+
         <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">
           <span data-lang-key="form.cancel"><?= t('form.cancel', 'Cancel') ?></span>
         </button>

@@ -493,6 +493,11 @@
 
   "form.save": "Speichern",
   "form.cancel": "Abbrechen",
+  "overlay.settings.export": "Einstellungen exportieren",
+  "overlay.settings.import": "Einstellungen importieren",
+  "overlay.settings.import.invalid_file": "Bitte eine ZIP-Datei auswählen.",
+  "overlay.settings.import.success": "Einstellungen importiert. Oberfläche wird neu geladen…",
+  "overlay.settings.import.error": "Einstellungen konnten nicht importiert werden.",
   "form.close": "Schließen",
   "form.print_again": "Druck wiederholen",
 

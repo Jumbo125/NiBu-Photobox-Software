@@ -120,6 +120,7 @@ include __DIR__ . '/sections/connection_info.php';
 <script src="src/js/app/python_server_bindings.js?v=<?php echo time(); ?>"></script>
 <script src="src/js/app/external_pc_identify.js?v=<?php echo time(); ?>"></script>
 <script src="src/js/app/pico_status_poll.js?v=<?php echo time(); ?>"></script>
+<script src="src/js/app/settings_import.js?v=<?php echo time(); ?>"></script>
 
 
 <!-- capture js -->

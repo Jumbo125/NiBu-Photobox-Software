@@ -493,6 +493,11 @@
 
   "form.save": "Save",
   "form.cancel": "Cancel",
+  "overlay.settings.export": "Export settings",
+  "overlay.settings.import": "Import settings",
+  "overlay.settings.import.invalid_file": "Please select a ZIP file.",
+  "overlay.settings.import.success": "Settings imported. Reloading the interface…",
+  "overlay.settings.import.error": "Settings could not be imported.",
   "form.close": "Close",
   "form.print_again": "Print again",
 
