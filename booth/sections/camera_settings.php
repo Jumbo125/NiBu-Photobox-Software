@@ -111,16 +111,24 @@
                                 <?= t('overlay.camera_settings.aperture.label', 'Aperture (f-stop)') ?>
                             </label>
 
-                            <select
+                             <select
                                 class="form-select form-select-sm"
                                 id="cameraAperture"
                                 data-json-group="camera_settings"
                                 data-json-parm="aperture"
                                 data-default-value="5.6">
                                 <option value="2.8">f/2.8</option>
+                                <option value="3.2">f/3.2</option>
+                                <option value="3.5">f/3.5</option>
                                 <option value="4">f/4</option>
+                                <option value="4.5">f/4.5</option>
+                                <option value="5">f/5</option>
                                 <option value="5.6">f/5.6</option>
+                                <option value="6.3">f/6.3</option>
+                                <option value="7.1">f/7.1</option>
                                 <option value="8">f/8</option>
+                                <option value="9">f/9</option>
+                                <option value="10">f/10</option>
                                 <option value="11">f/11</option>
                             </select>
                         </div>
