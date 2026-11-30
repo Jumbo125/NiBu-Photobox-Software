@@ -1,0 +1,122 @@
+{
+  "packageName": "NiBu_Photobox_win64",
+  "includeMode": "all-except-excluded",
+  "defaultPorts": {
+    "caddy": 8050,
+    "php": 8051,
+    "bridge": 8052,
+    "python": 8053
+  },
+  "excludeDirs": [
+    ".git",
+    ".agents",
+    ".claude",
+    ".vscode",
+    ".github",
+    "DEV",
+    "test",
+    "booth_alt_nicht_ändern",
+    "dumps",
+    "screenshots",
+    "Debug",
+    "config-skizze",
+    "logs",
+    "photos",
+    "booth\\config\\config",
+    "booth\\.ACTIVE_SESSION_TMP",
+    "booth\\api\\.ACTIVE_SESSION_TMP",
+    "booth\\CAPTURE",
+    "booth\\EVENTS",
+    "booth\\uploads",
+    "booth\\templates",
+    "booth\\activeTemplate",
+    "booth\\photos",
+    "booth\\logs",
+    "launcher\\edge_kiosk_profile",
+    "launcher\\logs",
+    "Caddy\\cache",
+    "Caddy\\config",
+    "Caddy\\data",
+    "booth\\tools\\python_portable\\Lib\\site-packages\\bin"
+  ],
+  "excludeFiles": [
+    "launcher\\ops_manifest.json",
+    "launcher\\watchdog_pause.json",
+    "launcher\\last_action.txt",
+    "launcher\\watchdog_taskname.txt",
+    "changes.md",
+    "changes_2026-08-25.md",
+    "changes_datum.md",
+    "debug.log",
+    "run_php_fcgi.ps1",
+    "EDSDKv132010W.zip"
+  ],
+  "excludeFilePatterns": [
+    "*.bak",
+    "*.bak.*",
+    "*.lock",
+    "*.log",
+    "*.dmp",
+    "desktop.ini",
+    "ApiServer_log*.txt",
+    "Worker_log*.txt"
+  ],
+  "requiredSourcePaths": [
+    "NiBuLauncher.exe",
+    "caddy_windows_amd64.exe",
+    "Caddy\\Caddyfile",
+    "browser\\Fotobox.WebView2Host.exe",
+    "php\\php-cgi.exe",
+    "booth\\index.php",
+    "booth\\tools\\python_portable\\python.exe",
+    "booth\\tools\\python_portable\\Lib\\site-packages\\bin",
+    "booth\\tools\\python_portable\\python_server.py",
+    "booth\\tools\\python_portable\\watchdog_server.py",
+    "booth\\tools\\camerabridge\\APIServer\\Photobox.Bridge.ApiServer.exe",
+    "booth\\tools\\camerabridge\\Worker\\CameraWorker.exe",
+    "launcher\\install.bat",
+    "launcher\\defaultConfig\\server_config.template.json",
+    "launcher\\defaultConfig\\ApiServer_settings.template.json",
+    "launcher\\defaultConfig\\appsettings.json",
+    "launcher\\defaultConfig\\config.json",
+    "launcher\\defaultConfig\\camera_config.json",
+    "launcher\\defaultConfig\\render_config.json",
+    "launcher\\defaultConfig\\active_event_config.json",
+    "launcher\\defaultConfig\\pythonServerStart_config.json",
+    "Install_NiBu_CodeSigning_Cert.cmd",
+    "sig\\CodeSigning_Nibu_Software.cer"
+  ],
+  "requiredPackagePaths": [
+    "NiBuLauncher.exe",
+    "caddy_windows_amd64.exe",
+    "Caddy\\Caddyfile",
+    "browser\\Fotobox.WebView2Host.exe",
+    "php\\php-cgi.exe",
+    "booth\\tools\\python_portable\\python.exe",
+    "booth\\tools\\camerabridge\\APIServer\\Photobox.Bridge.ApiServer.exe",
+    "booth\\tools\\camerabridge\\Worker\\CameraWorker.exe",
+    "launcher\\install.bat",
+    "launcher\\caddy_php_port.json",
+    "launcher\\defaultConfig\\server_config.json",
+    "launcher\\defaultConfig\\ApiServer_settings.json",
+    "Install_NiBu_CodeSigning_Cert.cmd",
+    "sig\\CodeSigning_Nibu_Software.cer"
+  ],
+  "generatedFiles": [
+    {
+      "source": "launcher\\caddy_php_port.template.json",
+      "destination": "launcher\\caddy_php_port.json",
+      "replacements": {}
+    },
+    {
+      "source": "launcher\\defaultConfig\\server_config.template.json",
+      "destination": "launcher\\defaultConfig\\server_config.json",
+      "replacements": {}
+    },
+    {
+      "source": "launcher\\defaultConfig\\ApiServer_settings.template.json",
+      "destination": "launcher\\defaultConfig\\ApiServer_settings.json",
+      "replacements": {}
+    }
+  ]
+}

@@ -1,187 +1,228 @@
 <#
 .SYNOPSIS
-    Baut das "Full Install"-ZIP fuer NiBu Photobooth aus dem aktuellen
-    Arbeitsstand (photo-software/), inkl. aller Vendor-/Runtime-Ordner,
-    aber OHNE die PC-spezifischen Configs/Laufzeitdaten dieses Dev-PCs.
+    Erstellt ein vollstaendiges, sauberes NiBu-Installations-ZIP.
 
 .DESCRIPTION
-    Ersetzt das bisherige manuelle Zusammenbauen des Release-ZIPs.
-    Fragt die Versionsnummer interaktiv ab (oder per -Version Parameter),
-    baut daraus Name und Pfad des ZIPs, erzeugt zusaetzlich eine .sha256.txt
-    daneben - fertig zum Hochladen als GitHub-Release-Asset.
+    Die Paketliste steht zentral in release-package.json. Das Skript fragt
+    interaktiv die Versionsnummer ab, erzeugt daraus den ZIP-Namen sowie eine
+    SHA256-Datei und prueft vor dem Packen alle Pflichtbestandteile.
 
-.PARAMETER Version
-    Versionsnummer, z.B. "2.1". Wird nicht abgefragt, wenn gesetzt.
-
-.PARAMETER OutDir
-    Zielordner fuer das fertige ZIP. Default: Desktop.
-
-.EXAMPLE
-    .\build_full_install_zip.ps1
-    .\build_full_install_zip.ps1 -Version "2.1" -OutDir "D:\Releases"
+    Beispiele:
+      .\build_full_install_zip.ps1
+      .\build_full_install_zip.ps1 -Version '2_09'
+      .\build_full_install_zip.ps1 -Version '2_09' -DryRun
 #>
 
 param(
     [string]$Version,
-    [string]$OutDir = "$env:USERPROFILE\Desktop"
+    [string]$OutDir = "$env:USERPROFILE\Desktop",
+    [switch]$DryRun
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = 'Stop'
 
-# BaseDir = photo-software/ (ein Verzeichnis ueber launcher/)
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$BaseDir   = Split-Path -Parent $ScriptDir
+$ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$BaseDir    = Split-Path -Parent $ScriptDir
+$ConfigPath = Join-Path $ScriptDir 'release-package.json'
 
-Write-Host "=== NiBu Photobooth - Full Install ZIP Builder ===" -ForegroundColor Cyan
-Write-Host "BaseDir: $BaseDir"
-Write-Host ""
+function Get-RelativePath {
+    param([string]$FullPath, [string]$RootPath)
+    return $FullPath.Substring($RootPath.Length).TrimStart('\')
+}
+
+function Test-IsBelowPath {
+    param([string]$Path, [string]$ParentPath)
+    $parent = $ParentPath.TrimEnd('\')
+    return ($Path -eq $parent -or $Path.StartsWith("$parent\", [System.StringComparison]::OrdinalIgnoreCase))
+}
+
+if (-not (Test-Path -LiteralPath $ConfigPath)) {
+    throw "Paketdefinition fehlt: $ConfigPath"
+}
+
+$Package = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
+foreach ($property in @('packageName', 'excludeDirs', 'excludeFiles', 'excludeFilePatterns', 'requiredSourcePaths', 'requiredPackagePaths', 'generatedFiles')) {
+    if ($null -eq $Package.$property) {
+        throw "release-package.json: Eigenschaft '$property' fehlt."
+    }
+}
+
+Write-Host '=== NiBu Photobooth - Full Install ZIP Builder ===' -ForegroundColor Cyan
+Write-Host "Quellordner: $BaseDir"
+Write-Host "Paketliste:  $ConfigPath"
+Write-Host ''
 
 if (-not $Version) {
-    $Version = Read-Host "Versionsnummer eingeben (z.B. 2.1)"
+    $Version = Read-Host 'Versionsnummer eingeben (z. B. 2_09)'
 }
 if ([string]::IsNullOrWhiteSpace($Version)) {
-    throw "Keine Versionsnummer angegeben."
+    throw 'Keine Versionsnummer angegeben.'
+}
+if ($Version -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]*$') {
+    throw "Ungueltige Versionsnummer '$Version'. Erlaubt sind Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich."
 }
 
-$DateStr  = Get-Date -Format "dd_MM_yyyy"
-$ZipName  = "NiBu_Photobox_win64_v${Version}_${DateStr}.zip"
-$ZipPath  = Join-Path $OutDir $ZipName
+if ([string]::IsNullOrWhiteSpace($OutDir)) {
+    $OutDir = "$env:USERPROFILE\Desktop"
+}
 
-if (-not (Test-Path $OutDir)) {
+$DateStr = Get-Date -Format 'dd_MM_yyyy'
+$ZipName = '{0}_v{1}_{2}.zip' -f $Package.packageName, $Version, $DateStr
+$ZipPath = Join-Path $OutDir $ZipName
+
+# Vor dem Kopieren pruefen, ob alle fuer eine Neuinstallation benoetigten
+# Originaldateien vorhanden sind. So entsteht nie unbemerkt ein halbfertiges ZIP.
+$MissingSourcePaths = @(
+    $Package.requiredSourcePaths | Where-Object {
+        -not (Test-Path -LiteralPath (Join-Path $BaseDir $_))
+    }
+)
+if ($MissingSourcePaths.Count -gt 0) {
+    throw ("Release kann nicht gebaut werden. Fehlende Pflichtdatei(en):`n - " + ($MissingSourcePaths -join "`n - "))
+}
+
+$PortReplacements = @{
+    '__CADDY_PORT__'  = [string]$Package.defaultPorts.caddy
+    '__PHP_PORT__'    = [string]$Package.defaultPorts.php
+    '__BRIDGE_PORT__' = [string]$Package.defaultPorts.bridge
+    '__PY_PORT__'     = [string]$Package.defaultPorts.python
+}
+
+$ExcludeDirsFull  = @($Package.excludeDirs | ForEach-Object { (Join-Path $BaseDir $_).TrimEnd('\') })
+$ExcludeFilesFull = @($Package.excludeFiles | ForEach-Object { Join-Path $BaseDir $_ })
+
+function Add-PackagedFiles {
+    param([string]$DirectoryPath)
+
+    try {
+        $items = Get-ChildItem -LiteralPath $DirectoryPath -Force -ErrorAction Stop
+    }
+    catch {
+        [void]$script:UnreadableDirectories.Add("$DirectoryPath ($($_.Exception.Message))")
+        return
+    }
+
+    foreach ($item in $items) {
+        if ($item.PSIsContainer) {
+            $directoryIsExcluded = $false
+            foreach ($excludedDir in $ExcludeDirsFull) {
+                if (Test-IsBelowPath -Path $item.FullName -ParentPath $excludedDir) {
+                    $directoryIsExcluded = $true
+                    break
+                }
+            }
+            if ($directoryIsExcluded) {
+                $script:SkippedCount++
+                continue
+            }
+            Add-PackagedFiles -DirectoryPath $item.FullName
+            continue
+        }
+
+        if ($ExcludeFilesFull -contains $item.FullName) {
+            $script:SkippedCount++
+            continue
+        }
+        $matchesPattern = $false
+        foreach ($pattern in $Package.excludeFilePatterns) {
+            if ($item.Name -like $pattern) {
+                $matchesPattern = $true
+                break
+            }
+        }
+        if ($matchesPattern) {
+            $script:SkippedCount++
+            continue
+        }
+        [void]$SelectedFiles.Add($item)
+    }
+}
+
+Write-Host 'Sammle Dateien...' -ForegroundColor Yellow
+$SelectedFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+$UnreadableDirectories = [System.Collections.Generic.List[string]]::new()
+$SkippedCount = 0
+Add-PackagedFiles -DirectoryPath $BaseDir
+
+if ($UnreadableDirectories.Count -gt 0) {
+    throw ("Release wird nicht unvollstaendig erstellt. Keine Leseberechtigung fuer:`n - " + ($UnreadableDirectories -join "`n - "))
+}
+
+$SelectedSizeMb = [Math]::Round((($SelectedFiles | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
+Write-Host ("  {0} Dateien ({1} MB) werden eingepackt, {2} uebersprungen." -f $SelectedFiles.Count, $SelectedSizeMb, $SkippedCount) -ForegroundColor Green
+Write-Host "  Ausgabedatei: $ZipPath"
+
+if ($DryRun) {
+    Write-Host ''
+    Write-Host '=== DRY RUN: Es wurde kein ZIP erstellt. ===' -ForegroundColor Cyan
+    Write-Host 'Pflichtdateien und Paketliste sind in Ordnung.'
+    return
+}
+
+if (-not (Test-Path -LiteralPath $OutDir)) {
     New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 }
 
-# -------------------------------------------------------------------
-# Ordner/Dateien, die komplett ausgeschlossen werden (PC-spezifisch,
-# Laufzeitdaten, Entwicklungs-Only, nicht Teil der Auslieferung).
-# Pfade relativ zu BaseDir, Vergleich erfolgt auf dem vollen Pfad.
-# -------------------------------------------------------------------
-$ExcludeDirs = @(
-    ".git"
-    ".claude"
-    ".vscode"
-    ".github"
-    "DEV"
-    "test"
-    "booth_alt_nicht_ändern"
-    "dumps"
-    "screenshots"
-    "Debug"
-    "config-skizze"
-
-    "booth\config\config"
-    "booth\.ACTIVE_SESSION_TMP"
-    "booth\api\.ACTIVE_SESSION_TMP"
-    "booth\CAPTURE"
-    "booth\EVENTS"
-    "booth\uploads"
-    "booth\templates"
-    "booth\activeTemplate"
-    "booth\photos"
-    "booth\logs"
-
-    "launcher\edge_kiosk_profile"
-    "launcher\logs"
-
-    "Caddy\cache"
-    "Caddy\config"
-    "Caddy\data"
-
-    "logs"
-    "photos"
-)
-
-$ExcludeFiles = @(
-    "launcher\caddy_php_port.json"
-    "launcher\ops_manifest.json"
-    "launcher\watchdog_pause.json"
-    "launcher\last_action.txt"
-    "launcher\watchdog_taskname.txt"
-
-    "changes.md"
-    "changes_2026-08-25.md"
-    "changes_datum.md"
-    "debug.log"
-    "run_php_fcgi.ps1"
-)
-
-# Datei-Muster, die ueberall (rekursiv) ausgeschlossen werden
-$ExcludeFilePatterns = @(
-    "*.bak"
-    "*.bak.*"
-    "*.lock"
-    "desktop.ini"
-    "*.log"
-)
-
-Write-Host "Sammle Dateien..." -ForegroundColor Yellow
-
-$ExcludeDirsFull = $ExcludeDirs | ForEach-Object { (Join-Path $BaseDir $_).TrimEnd('\') }
-$ExcludeFilesFull = $ExcludeFiles | ForEach-Object { Join-Path $BaseDir $_ }
-
-$AllItems = Get-ChildItem -Path $BaseDir -Recurse -Force -ErrorAction SilentlyContinue
-
-$SelectedFiles = @()
-$SkippedCount = 0
-
-foreach ($item in $AllItems) {
-    if ($item.PSIsContainer) { continue }
-
-    $full = $item.FullName
-
-    # In einem ausgeschlossenen Verzeichnis?
-    $inExcludedDir = $false
-    foreach ($ex in $ExcludeDirsFull) {
-        if ($full -like "$ex\*" -or $full -eq $ex) {
-            $inExcludedDir = $true
-            break
-        }
-    }
-    if ($inExcludedDir) { $SkippedCount++; continue }
-
-    # Explizit ausgeschlossene Einzeldatei?
-    if ($ExcludeFilesFull -contains $full) { $SkippedCount++; continue }
-
-    # Dateimuster-Ausschluss
-    $matchesPattern = $false
-    foreach ($pat in $ExcludeFilePatterns) {
-        if ($item.Name -like $pat) { $matchesPattern = $true; break }
-    }
-    if ($matchesPattern) { $SkippedCount++; continue }
-
-    $SelectedFiles += $item
-}
-
-Write-Host "  $($SelectedFiles.Count) Dateien werden eingepackt, $SkippedCount uebersprungen." -ForegroundColor Green
-Write-Host ""
-
-# -------------------------------------------------------------------
-# ZIP bauen (ueber Staging-Ordner, damit die interne Struktur sauber
-# bei BaseDir\... beginnt, ohne den vollen Windows-Pfad mitzuschleppen)
-# -------------------------------------------------------------------
-$StagingDir = Join-Path $env:TEMP "nibu_build_staging_$(Get-Random)"
+$StagingDir = Join-Path ([System.IO.Path]::GetTempPath()) ("nibu_build_staging_{0}" -f [System.Guid]::NewGuid())
 New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
-Write-Host "Kopiere nach Staging-Ordner..." -ForegroundColor Yellow
 try {
+    Write-Host 'Kopiere nach Staging-Ordner...' -ForegroundColor Yellow
     foreach ($item in $SelectedFiles) {
-        $rel = $item.FullName.Substring($BaseDir.Length).TrimStart('\')
-        $dest = Join-Path $StagingDir $rel
-        $destDir = Split-Path -Parent $dest
-        if (-not (Test-Path $destDir)) {
-            New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+        $relativePath = Get-RelativePath -FullPath $item.FullName -RootPath $BaseDir
+        $destination = Join-Path $StagingDir $relativePath
+        $destinationDir = Split-Path -Parent $destination
+        if (-not (Test-Path -LiteralPath $destinationDir)) {
+            New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
         }
-        try {
-            Copy-Item -Path $item.FullName -Destination $dest -Force -ErrorAction Stop
-        } catch {
-            Write-Warning "Kopieren fehlgeschlagen: $($item.FullName) -> $dest : $($_.Exception.Message)"
+        Copy-Item -LiteralPath $item.FullName -Destination $destination -Force
+    }
+
+    # Aus den portablen Templates werden die drei Dateien erzeugt, die die
+    # Vollinstallation beim ersten Start erwartet. Die Werte stehen ebenfalls
+    # zentral in release-package.json und koennen dort geaendert werden.
+    foreach ($generatedFile in $Package.generatedFiles) {
+        $sourcePath = Join-Path $BaseDir $generatedFile.source
+        $destinationPath = Join-Path $StagingDir $generatedFile.destination
+        $content = Get-Content -LiteralPath $sourcePath -Raw
+        foreach ($token in $PortReplacements.Keys) {
+            $content = $content.Replace($token, $PortReplacements[$token])
         }
+        foreach ($replacement in $generatedFile.replacements.PSObject.Properties) {
+            $content = $content.Replace($replacement.Name, [string]$replacement.Value)
+        }
+        $destinationDir = Split-Path -Parent $destinationPath
+        if (-not (Test-Path -LiteralPath $destinationDir)) {
+            New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
+        }
+        [System.IO.File]::WriteAllText($destinationPath, $content, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    $MissingPackagePaths = @(
+        $Package.requiredPackagePaths | Where-Object {
+            -not (Test-Path -LiteralPath (Join-Path $StagingDir $_))
+        }
+    )
+    if ($MissingPackagePaths.Count -gt 0) {
+        throw ("Interne Paketpruefung fehlgeschlagen. Fehlende Datei(en):`n - " + ($MissingPackagePaths -join "`n - "))
+    }
+
+    $manifestLines = @(
+        'NiBu Photobooth - Release Manifest'
+        "Version: $Version"
+        "Erstellt: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss K')"
+        "ZIP-Datei: $ZipName"
+        ''
+        'Die Paketregeln stehen im Quellprojekt in launcher\release-package.json.'
+        'Lokale Konfigurationen, Events, Fotos, Logs, Dumps und Debug-Dateien wurden bewusst nicht uebernommen.'
+    )
+    [System.IO.File]::WriteAllLines((Join-Path $StagingDir 'RELEASE_MANIFEST.txt'), $manifestLines, [System.Text.UTF8Encoding]::new($false))
+
+    if (Test-Path -LiteralPath $ZipPath) {
+        Remove-Item -LiteralPath $ZipPath -Force
     }
 
     Write-Host "Erzeuge ZIP: $ZipPath" -ForegroundColor Yellow
-    if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
-
-    # .NET ZipFile ist deutlich schneller als Compress-Archive bei vielen/grossen Dateien
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::CreateFromDirectory(
         $StagingDir,
@@ -190,19 +231,20 @@ try {
         $false
     )
 
-    Write-Host "Berechne SHA256..." -ForegroundColor Yellow
-    $hash = Get-FileHash -Path $ZipPath -Algorithm SHA256
+    Write-Host 'Berechne SHA256...' -ForegroundColor Yellow
+    $hash = Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256
     $shaPath = "$ZipPath.sha256.txt"
-    "$($hash.Hash)  $ZipName" | Out-File -FilePath $shaPath -Encoding ascii -NoNewline
+    "{0}  {1}" -f $hash.Hash, $ZipName | Out-File -LiteralPath $shaPath -Encoding ascii -NoNewline
+    $sizeMb = [Math]::Round((Get-Item -LiteralPath $ZipPath).Length / 1MB, 1)
 
-    $sizeMb = [Math]::Round((Get-Item $ZipPath).Length / 1MB, 1)
-
-    Write-Host ""
-    Write-Host "=== FERTIG ===" -ForegroundColor Cyan
+    Write-Host ''
+    Write-Host '=== FERTIG ===' -ForegroundColor Cyan
     Write-Host "ZIP:     $ZipPath ($sizeMb MB)"
     Write-Host "SHA256:  $shaPath"
     Write-Host "Hash:    $($hash.Hash)"
 }
 finally {
-    Remove-Item -Path $StagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $StagingDir) {
+        Remove-Item -LiteralPath $StagingDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
