@@ -1,0 +1,63 @@
+# NiBu-Installationspaket erstellen (PHP-freie Version)
+
+Fuer ein neues Windows-System genuegt ein Doppelklick auf `Release-bauen.cmd`
+im Hauptordner. Windows fragt dabei einmal nach der Administratorfreigabe,
+damit alle geschuetzten Python-Abhaengigkeiten zuverlaessig gelesen werden
+koennen. Das Fenster fragt nach der Versionsnummer. Bei Eingabe von `2_10`
+entsteht zum Beispiel:
+
+`NiBu_Photobox_win64_v2_10_30_11_2026.zip`
+
+Daneben wird eine Datei mit der SHA256-Pruefsumme angelegt. Standardmaessig
+liegen beide Dateien auf dem Desktop.
+
+Alternativ im Terminal:
+
+```powershell
+.\Release-bauen.ps1 -Version 2_10
+```
+
+Mit `-DryRun` wird nur geprueft, welche Dateien gepackt wuerden. Dabei wird
+kein ZIP erzeugt:
+
+```powershell
+.\Release-bauen.ps1 -Version 2_10 -DryRun
+```
+
+## Zentrale Paketliste
+
+Alle Paketregeln stehen in [launcher/release-package.json](launcher/release-package.json).
+Es wird alles aufgenommen, ausser den dort ausgeschlossenen Ordnern und
+Dateien. Die Datei definiert auch die Pflichtdateien, die erzeugten
+Standardkonfigurationen und die Standardports.
+
+Die Release-Konfiguration dieses Branches verwendet ausschliesslich Caddy,
+Camera-Bridge, den Python-Hauptserver und den Python-Watchdog:
+
+- Caddy: `8050`
+- Camera-Bridge: `8052`
+- Python-Hauptserver: `8053`
+- Python-Watchdog: `8054`
+
+Beim Packen werden `launcher/caddy_port.json`,
+`launcher/defaultConfig/server_config.json` und
+`launcher/defaultConfig/ApiServer_settings.json` frisch aus ihren Templates
+erzeugt. Das ZIP enthaelt deshalb keine lokale Port- oder Pfadkonfiguration.
+
+## Enthalten und bewusst ausgeschlossen
+
+Enthalten sind unter anderem `booth`, `launcher`, `browser`, `Caddy`,
+`NiBuLauncher.exe`, CameraBridge, die portable Python-Umgebung, der
+Python-Web-API-Code, `watchdog_server.py`, Signaturzertifikat, Dimmer und –
+falls vorhanden – `autologWin`.
+
+Bewusst nicht enthalten sind Git-/Entwicklungsdaten, lokale Konfigurationen,
+Events, Aufnahmen, Uploads, persoenliche Templates, Logs, Cache-Ordner,
+Backups sowie die alte PHP-Laufzeit und alle PHP-Dateien. Das Paket ist damit
+eine saubere Neuinstallation der PHP-freien Version und kein Backup eines
+laufenden PCs.
+
+Nach dem Entpacken auf dem Ziel-PC zuerst
+`Install_NiBu_CodeSigning_Cert.cmd` als Administrator ausfuehren. Danach
+`NiBuLauncher.exe` als Administrator starten und dort **Vollinstallation**
+waehlen.
