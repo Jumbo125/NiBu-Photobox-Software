@@ -51,6 +51,9 @@ Pfad-Umschreibung an den Python-Server weitergeleitet.
 | `POST /api/template_editor_import` | `template_editor_import` | Entpackt eine ZIP-Datei aus dem Multipart-Feld `zip` nach `booth/templates/` und gibt die eingelesenen Template-Daten/Layers an den Editor zurück. |
 | `POST /api/template_editor_upload_asset` | `template_editor_upload_asset` | Speichert ein Bild aus dem Multipart-Feld `file` in `assets/` der Vorlage. Textfeld `templateName` ist Pflicht, `targetName` ist nur für `___greenwall.png/.jpg/.jpeg` vorgesehen. Erlaubt sind PNG, JPG/JPEG und WebP. |
 
+| `GET /api/settings_export` | `settings_export` | Creates a ZIP with the explicitly allowed settings JSON files. |
+| `POST /api/settings_import` | `settings_import` | Imports only the allowed settings files. JSON objects are merged recursively with the current installation: backup values win while newer local keys are retained. |
+
 ## Wichtige Hilfen in `routes.py`
 
 - `_resolve_active_template_xml()` ermittelt die aktive Vorlage: zuerst den in

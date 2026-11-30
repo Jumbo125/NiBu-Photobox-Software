@@ -63,6 +63,30 @@ _SETTINGS_MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024
 _SETTINGS_MAX_TOTAL_BYTES = 10 * 1024 * 1024
 
 
+def _merge_imported_settings(current: Any, imported: Any) -> Any:
+    """Apply an older settings document without dropping newer object keys.
+
+    Settings exports are expected to survive upgrades. Objects are therefore
+    merged recursively with imported values taking precedence. Arrays and
+    scalar values deliberately replace the current value as a whole.
+    """
+    if isinstance(current, dict) and isinstance(imported, dict):
+        return config_io.deep_merge_patch(current, imported)
+    return imported
+
+
+def _read_existing_settings_for_merge(target: Path) -> Any:
+    """Return existing JSON for a compatibility merge, or an empty base."""
+    if not target.is_file():
+        return {}
+    try:
+        return json.loads(target.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        # The validated imported document then becomes the complete replacement
+        # if the local target is absent or malformed.
+        return {}
+
+
 def _sanitize_name(s: str) -> str:
     s = (s or "").strip().lower()
     s = re.sub(r"\s+", "_", s)
@@ -338,6 +362,15 @@ def settings_import(handler, qs: Dict[str, Any], upload: Optional[Dict[str, Any]
                     target.parent.resolve().relative_to(booth_root)
                 except ValueError as exc:
                     raise ValueError("An invalid target directory was requested for the configuration import.") from exc
+
+                # Keep keys introduced by a newer installation (for example
+                # WatchdogPort) when they do not exist in an older export.
+                # Imported values still win, so an old backup restores the
+                # settings it actually contains.
+                merged = _merge_imported_settings(
+                    _read_existing_settings_for_merge(target), decoded
+                )
+                contents = (json.dumps(merged, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
                 fd, temporary_name = tempfile.mkstemp(prefix="settings_import_", dir=target.parent)
                 temporary_path = Path(temporary_name)
