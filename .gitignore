@@ -91,6 +91,9 @@ DEV/Releases/
 
 /NibuBox_Autostart.lnk
 
+# Lokaler, interaktiver V4-Upgrade-Backup-Ordner (enthält Einstellungen/Secrets).
+/configBackup/
+
 # Watchdog-Laufzeitdaten (werden automatisch verändert)
 launcher/Watchdog_flags/last_action.txt
 launcher/Watchdog_flags/watchdog.bootattempt
@@ -107,3 +110,33 @@ autologWin/Eula.txt
 
 # Dimmer EXE
 !booth/Dimmer/Dimmer.exe
+
+# Leere, aber für den Betrieb benötigte Booth-Laufzeitordner versionieren.
+# Nur .gitkeep wird eingecheckt; lokale Nutz- und Laufzeitdaten bleiben ignoriert.
+!booth/.ACTIVE_SESSION_TMP/
+booth/.ACTIVE_SESSION_TMP/*
+!booth/.ACTIVE_SESSION_TMP/.gitkeep
+!booth/activeTemplate/
+booth/activeTemplate/*
+!booth/activeTemplate/.gitkeep
+!booth/CAPTURE/
+booth/CAPTURE/*
+!booth/CAPTURE/.gitkeep
+!booth/EVENTS/
+booth/EVENTS/*
+!booth/EVENTS/.gitkeep
+!booth/logs/
+booth/logs/*
+!booth/logs/.gitkeep
+!booth/photos/
+booth/photos/*
+!booth/photos/.gitkeep
+!booth/templates/
+booth/templates/*
+!booth/templates/.gitkeep
+!booth/uploads/
+booth/uploads/*
+!booth/uploads/.gitkeep
+!booth/config/background_image/
+booth/config/background_image/*
+!booth/config/background_image/.gitkeep

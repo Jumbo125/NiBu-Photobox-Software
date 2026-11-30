@@ -1,0 +1,1 @@
+Daten sind nun alle direkt in der editor.html

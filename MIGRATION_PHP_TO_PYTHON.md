@@ -298,9 +298,8 @@ bei Paket 8.
 - `booth/tools/python_portable/webapi/multipart.py`
 - `booth/tools/python_portable/webapi/routes.py`
 - `booth/tools/python_portable/watchdog_server.py`
-- `booth/src/js/app/pb_dynamic_defaults.js` (**muss noch in `index.php`/
-  `index.html`s Script-Liste eingebunden werden — siehe Paket 6, aktuell
-  NICHT in index per `<script src=...>` referenziert, sonst lädt es nie!**)
+- `booth/src/js/app/pb_dynamic_defaults.js` (in `index.html` direkt nach
+  `app_bootstrap.js` eingebunden)
 
 **Geändert:**
 - `booth/tools/python_portable/python_server.py` (Import-Block, `_send_bytes`,
@@ -335,21 +334,11 @@ bei Paket 8.
 
 
 ---
-### BUGS von vorherigem branch. muss hier auch angepasst werden, da dieser branch den bug noch beinhaltet hat.
+### Erledigter historischer Bug: `activeTemplate.path` nach ZIP-Import
 
-#### 1. Bug: activeTemplate.path zeigt nach ZIP-Import auf gelöschten/falschen Slot
-Kontext Multi-Slot-System: Das System unterstützt mehrere Template-Slots gleichzeitig (activeTemplate/1/, /2/, ... bis /N/), wenn bei einer Veranstaltung mehrere Templates zur Auswahl stehen sollen (z.B. Nutzer kann am Gerät zwischen Template A und B wählen). templateCount in active_event_config.json sagt, wie viele Slots aktuell gültig sind.
-
-Konkretes Fehlerszenario (dein Fall):
-
-Veranstaltung 1 hatte 2 Templates → Slots 1/ und 2/ angelegt, Nutzer hat am Gerät Slot 2 ausgewählt → activeTemplate.path = .../activeTemplate/2/.
-Neue Veranstaltung wird vorbereitet, diesmal nur 1 Template hochgeladen → Import löscht den gesamten activeTemplate/-Ordner und legt nur noch 1/ neu an (templateCount wird auf 1 aktualisiert).
-activeTemplate.path bleibt aber unverändert auf .../2/ stehen — weil bei nur 1 Template der Auswahlbildschirm gar nicht angezeigt wird (hasMultiple() ist false bei templateCount == 1), und nur dieser Auswahlbildschirm (applySelection()) den Pfad je neu setzt.
-Ergebnis: Capture versucht activeTemplate/2/template.xml zu lesen — Ordner existiert nicht mehr → template_not_found.
-Warum es bei "mehrere Templates" seltener/nie auffällt: Wenn die neue Veranstaltung wieder ≥2 Templates hat, wird der Auswahlbildschirm gezeigt, der Nutzer klickt einen Slot an, und applySelection() korrigiert den Pfad dabei beiläufig. Der Bug tritt also spezifisch dann auf, wenn von "mehrere Templates" auf "genau ein Template" gewechselt wird (oder generell: wenn der zuvor gewählte Slot-Index höher ist als die neue templateCount, z.B. vorher Slot 3 von 3, jetzt nur noch 2 Templates importiert).
-
-Mein Fix (PHP-Branch) deckt das ab:
-
-set_Active_template.php → write_active_template_path() setzt nach jedem Import — unabhängig davon ob 1 oder N Templates hochgeladen wurden — activeTemplate.path zwingend auf Slot 1 zurück. Das greift also auch bei deinem Fall (2→1), weil es nicht auf den Auswahlbildschirm angewiesen ist.
-Bei Imports mit mehreren Templates (N>1) landet der Zeiger dadurch zunächst auf Slot 1, bis der Nutzer im Auswahlbildschirm ggf. einen anderen Slot wählt — das ist unkritisch, da Slot 1 nach einem frischen Import garantiert existiert.
-Für den Python-Rewrite relevant: Die neue Import-Logik muss diese Rücksetzung unbedingt selbst übernehmen (z.B. immer auf Slot 1 zurücksetzen, oder prüfen ob der aktuell konfigurierte Slot-Index ≤ neue templateCount ist, sonst auf 1 fallen lassen) — sich auf den UI-Auswahlbildschirm zu verlassen reicht nachweislich nicht, weil der bei templateCount == 1 übersprungen wird und bei templateCount kleiner als vorher ebenfalls nicht zwingend aufgerufen wird.
+Nach jedem ZIP-Import setzt die Python-Route `/api/set_active_template`
+`activeTemplate.path` zwingend auf den vorhandenen Slot `activeTemplate/1/`
+zurück. Die Rücksetzung erfolgt in
+`webapi/routes.py:_reset_active_template_path()` und gilt unabhängig von der
+Anzahl der importierten Vorlagen. Damit kann ein Wechsel von mehreren auf eine
+oder weniger Vorlagen nicht mehr auf einen gelöschten Slot zeigen.

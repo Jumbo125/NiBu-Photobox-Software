@@ -34,19 +34,8 @@
    */
   PB.ENDPOINTS = PB.ENDPOINTS || {
     config_rw: "api/config",
-    camera_config: "api/camera_config.php",
-    control_device_list: "api/control_device_list.php",
-    camera_iframe: "tools/camerabridge/stream.html",
-    select_windows_file: "api/select_windows_file.php",
-    select_windows_folder: "api/select_windows_folder.php",
-    camera_bridge_php: "api/camerabridge.php",
-    camera_api_php: "api/camera_api.php"
+    camera_iframe: "tools/camerabridge/stream.html"
   };
-
-  const php_r_w_config = PB.ENDPOINTS.config_rw;
-  const camera_config = PB.ENDPOINTS.camera_config;
-  // Fix/Compat: Tippfehler im Variablennamen abfangen
-  const camera_cofig = camera_config;
 
   /**
    * Sendet ein Objekt als JSON per POST und erwartet JSON als Antwort.
