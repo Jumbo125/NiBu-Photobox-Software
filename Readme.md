@@ -145,12 +145,12 @@ Tools/Services:
 
 Wichtige Dateien (typisch):
 
-- `booth/config/config/config.json` – globale UI/Flow/Print/System/Python-Pfade
-- `booth/config/config/camera_config.json` – Kamera/LiveView-Settings (ISO/Shutter/WB/FPS/Preview Mirror)
-- `booth/config/config/render_config.json` – Render-Ausgabe (Fit-Mode, JPEG-Qualität, DPI, Greenwall)
-- `booth/config/config/active_event_config.json` – Eventname, Speicherpfad, Print-Limit/Counter, Template-Zuweisung
-- `booth/tools/python_portable/server_config.json` – Python-Port + AuthKey + Webroot (abhängig vom Setup)
-- `booth/tools/camerabridge/APIServer/ApiServer_settings.json` – Bridge BindAddress/Port/MjpegPath/AuthKey + Worker-Settings (abhängig vom Setup)
+- `config/config.json` – globale UI/Flow/Print/System/Python-Pfade
+- `config/camera_config.json` – Kamera/LiveView-Settings (ISO/Shutter/WB/FPS/Preview Mirror)
+- `config/render_config.json` – Render-Ausgabe (Fit-Mode, JPEG-Qualität, DPI, Greenwall)
+- `config/active_event_config.json` – Eventname, Speicherpfad, Print-Limit/Counter, Template-Zuweisung
+- `tools/python_portable/server_config.json` – Python-Port + AuthKey + Webroot (abhängig vom Setup)
+- `tools/camerabridge/APIServer/ApiServer_settings.json` – Bridge BindAddress/Port + MjpegPath/AuthKey + Worker-Settings (abhängig vom Setup)
 
 ### Ports & Security
 
@@ -354,12 +354,12 @@ Tools/Services:
 
 Common files:
 
-- `booth/config/config/config.json`
-- `booth/config/config/camera_config.json`
-- `booth/config/config/render_config.json`
-- `booth/config/config/active_event_config.json`
-- `booth/tools/python_portable/server_config.json`
-- `booth/tools/camerabridge/APIServer/ApiServer_settings.json`
+- `config/config.json`
+- `config/camera_config.json`
+- `config/render_config.json`
+- `config/active_event_config.json`
+- `tools/python_portable/server_config.json`
+- `tools/camerabridge/APIServer/ApiServer_settings.json`
 
 ### Ports & Security
 
