@@ -26,8 +26,8 @@ param(
     [Parameter(Mandatory = $true, Position = 0)]
     [string]$Archive,
 
-    # Normally this is the directory containing this script.
-    [string]$BaseDir = $PSScriptRoot,
+    # Normally this is the booth installation directory beside this script.
+    [string]$BaseDir = (Join-Path $PSScriptRoot 'booth'),
 
     [switch]$RestoreServiceSettings
 )

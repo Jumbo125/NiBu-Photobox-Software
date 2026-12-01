@@ -43,7 +43,7 @@ Pfad-Umschreibung an den Python-Server weitergeleitet.
 | `POST /api/session_snapshot` | `session_snapshot` | Speichert `session.json` atomar im mit `folder` angegebenen Ordner. JSON benötigt `folder` und `session`. |
 | `POST /api/set_active_template` | `set_active_template` | Importiert eine oder mehrere ZIP-Dateien aus dem Multipart-Feld `zip`/`zip[]` nach `activeTemplate/1`, `activeTemplate/2`, usw. Aktualisiert `templateCount` und setzt den aktiven Pfad immer sicher auf Slot 1 zurück. |
 | `POST /api/template_set_active` | `template_set_active` | Kopiert `templates/<templateName>/` nach `activeTemplate/1/`, setzt `templateCount` auf 1 und aktualisiert den aktiven Pfad. |
-| `GET /api/template_editor_lade_config` | `template_editor_lade_config` | Lädt die Editor-Konfiguration `booth/config/config.json`; Standardsprache ist `de`. |
+| `GET /api/template_editor_lade_config` | `template_editor_lade_config` | Lädt die Editor-Konfiguration `booth/config/config/config.json`; Standardsprache ist `de`. |
 | `POST /api/template_editor_save_config` | `template_editor_save_config` | Speichert die Editor-Sprache. JSON-Feld `lang` ist `de` oder `en`. |
 | `GET /api/template_editor_list_projects` | `template_editor_list_projects` | Listet bearbeitbare Vorlagen aus `booth/templates/*/template.xml`. |
 | `POST /api/template_editor_save` | `template_editor_save` | Erzeugt bzw. aktualisiert `template.xml` aus Editor-Layern. Benötigt mindestens `templateName`, `width`, `height` und `layers`; optional u. a. `settings.greenwall` und `previewDataUrl`. |
