@@ -16,7 +16,7 @@
 <a id="de"></a>
 ## Deutsch
 
-### Screenshots
+### Screenshots 
 
 | | | |
 |:---:|:---:|:---:|
