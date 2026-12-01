@@ -24,7 +24,10 @@ function Test-IsBelowPath {
 if (-not (Test-Path -LiteralPath $ConfigPath)) {
     throw "Paketdefinition fehlt: $ConfigPath"
 }
-$Package = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
+# release-package.json is UTF-8 and contains directory names with umlauts
+# (for example booth_alt_nicht_ändern).  Windows PowerShell 5.1 otherwise
+# reads it as the active ANSI code page and would fail to exclude that folder.
+$Package = Get-Content -LiteralPath $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($property in @('packageName', 'defaultPorts', 'excludeDirs', 'excludeFiles', 'excludeFilePatterns', 'requiredSourcePaths', 'requiredPackagePaths', 'generatedFiles')) {
     if ($null -eq $Package.$property) { throw "release-package.json: Eigenschaft '$property' fehlt." }
 }
