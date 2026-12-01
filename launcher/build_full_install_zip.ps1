@@ -24,8 +24,11 @@ function Test-IsBelowPath {
 if (-not (Test-Path -LiteralPath $ConfigPath)) {
     throw "Paketdefinition fehlt: $ConfigPath"
 }
-$Package = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
-foreach ($property in @('packageName', 'defaultPorts', 'excludeDirs', 'excludeFiles', 'excludeFilePatterns', 'requiredSourcePaths', 'requiredPackagePaths', 'generatedFiles')) {
+# release-package.json is UTF-8 and contains directory names with umlauts
+# (for example booth_alt_nicht_ändern).  Windows PowerShell 5.1 otherwise
+# reads it as the active ANSI code page and would fail to exclude that folder.
+$Package = Get-Content -LiteralPath $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+foreach ($property in @('packageName', 'defaultPorts', 'excludeDirs', 'excludeFiles', 'excludeFilePatterns', 'includeFiles', 'requiredSourcePaths', 'requiredPackagePaths', 'generatedFiles')) {
     if ($null -eq $Package.$property) { throw "release-package.json: Eigenschaft '$property' fehlt." }
 }
 
@@ -55,7 +58,9 @@ $PortReplacements = @{
 }
 $ExcludeDirsFull = @($Package.excludeDirs | ForEach-Object { (Join-Path $BaseDir $_).TrimEnd('\') })
 $ExcludeFilesFull = @($Package.excludeFiles | ForEach-Object { Join-Path $BaseDir $_ })
+$IncludeFilesFull = @($Package.includeFiles | ForEach-Object { Join-Path $BaseDir $_ })
 $SelectedFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+$SelectedFilePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $UnreadableDirectories = [System.Collections.Generic.List[string]]::new()
 $SkippedCount = 0
 
@@ -78,12 +83,19 @@ function Add-PackagedFiles {
         }
         if ($ExcludeFilesFull -contains $item.FullName) { $script:SkippedCount++; continue }
         if (@($Package.excludeFilePatterns | Where-Object { $item.Name -like $_ }).Count) { $script:SkippedCount++; continue }
-        [void]$SelectedFiles.Add($item)
+        if ($SelectedFilePaths.Add($item.FullName)) { [void]$SelectedFiles.Add($item) }
     }
 }
 
 Write-Host 'Sammle Dateien...' -ForegroundColor Yellow
 Add-PackagedFiles -DirectoryPath $BaseDir
+foreach ($includeFile in $IncludeFilesFull) {
+    if (-not (Test-Path -LiteralPath $includeFile -PathType Leaf)) {
+        throw "Explizit einzuschliessende Datei fehlt: $includeFile"
+    }
+    $item = Get-Item -LiteralPath $includeFile
+    if ($SelectedFilePaths.Add($item.FullName)) { [void]$SelectedFiles.Add($item) }
+}
 if ($UnreadableDirectories.Count) {
     throw ("Release wird nicht unvollstaendig erstellt. Keine Leseberechtigung fuer:`n - " + ($UnreadableDirectories -join "`n - "))
 }
