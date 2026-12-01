@@ -52,8 +52,11 @@ Python-Web-API-Code, `watchdog_server.py`, Signaturzertifikat, Dimmer und –
 falls vorhanden – `autologWin`.
 
 Bewusst nicht enthalten sind Git-/Entwicklungsdaten, lokale Konfigurationen,
-Events, Aufnahmen, Uploads, persoenliche Templates, Logs, Cache-Ordner,
-Backups sowie die alte PHP-Laufzeit und alle PHP-Dateien. Das Paket ist damit
+Events, Aufnahmen, persoenliche Templates, Logs, Cache-Ordner,
+Backups sowie die alte PHP-Laufzeit und alle PHP-Dateien. Die vier
+versionierten Standard-Hintergrundbilder unter `booth/uploads` sind die
+gezielte Ausnahme, damit die voreingestellte Hintergrundgrafik sofort
+verfuegbar ist. Das Paket ist damit
 eine saubere Neuinstallation der PHP-freien Version und kein Backup eines
 laufenden PCs.
 

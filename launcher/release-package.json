@@ -27,6 +27,12 @@
     "*.php", "*.bak", "*.bak.*", "*.lock", "*.log", "*.dmp", "desktop.ini",
     "ApiServer_log*.txt", "Worker_log*.txt"
   ],
+  "includeFiles": [
+    "booth\\uploads\\Desktop_Hintergrund2_20260114_131234_6504.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_130744_eff4.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_131244_51d3.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_131244_51d3_20260120_150640_f6fa.jpg"
+  ],
   "requiredSourcePaths": [
     "NiBuLauncher.exe", "caddy_windows_amd64.exe", "Caddy\\Caddyfile",
     "browser\\Fotobox.WebView2Host.exe", "booth\\index.html", "booth\\editor\\editor.html",
@@ -44,6 +50,10 @@
     "launcher\\defaultConfig\\camera_config.json", "launcher\\defaultConfig\\render_config.json",
     "launcher\\defaultConfig\\active_event_config.json",
     "launcher\\defaultConfig\\pythonServerStart_config.json",
+    "booth\\uploads\\Desktop_Hintergrund2_20260114_131234_6504.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_130744_eff4.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_131244_51d3.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_131244_51d3_20260120_150640_f6fa.jpg",
     "Install_NiBu_CodeSigning_Cert.cmd", "sig\\CodeSigning_Nibu_Software.cer"
   ],
   "requiredPackagePaths": [
@@ -58,6 +68,10 @@
     "launcher\\install.bat", "launcher\\copy_original_config.ps1", "launcher\\ops_manifest.json",
     "launcher\\caddy_port.json", "launcher\\defaultConfig\\server_config.json",
     "launcher\\defaultConfig\\ApiServer_settings.json",
+    "booth\\uploads\\Desktop_Hintergrund2_20260114_131234_6504.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_130744_eff4.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_131244_51d3.jpg",
+    "booth\\uploads\\Desktop_Hintergrund_Neu_20260114_131244_51d3_20260120_150640_f6fa.jpg",
     "Install_NiBu_CodeSigning_Cert.cmd", "sig\\CodeSigning_Nibu_Software.cer"
   ],
   "generatedFiles": [
