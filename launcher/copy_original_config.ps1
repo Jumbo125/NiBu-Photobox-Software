@@ -241,8 +241,7 @@ foreach ($dst in $copiedTargets) {
 
   if ($txt -match '__BRIDGE_PORT__' -or
       $txt -match '__PY_PORT__' -or
-      $txt -match '__CADDY_PORT__' -or
-      $txt -match '__PHP_PORT__') {
+      $txt -match '__CADDY_PORT__') {
     $remainingPortPlaceholders += $dst
   }
 }

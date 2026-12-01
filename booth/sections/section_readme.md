@@ -1,0 +1,1 @@
+Section Files (waren PHP) sind nun hardcoded in der index.html, da PHP entfernt wurde

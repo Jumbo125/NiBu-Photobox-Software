@@ -33,20 +33,9 @@
    * Zentrale Endpoint-Konstanten (können vor dem Laden anderer Module überschrieben werden).
    */
   PB.ENDPOINTS = PB.ENDPOINTS || {
-    config_rw: "api/r_w_config.php",
-    camera_config: "api/camera_config.php",
-    control_device_list: "api/control_device_list.php",
-    camera_iframe: "tools/camerabridge/stream.html",
-    select_windows_file: "api/select_windows_file.php",
-    select_windows_folder: "api/select_windows_folder.php",
-    camera_bridge_php: "api/camerabridge.php",
-    camera_api_php: "api/camera_api.php"
+    config_rw: "api/config",
+    camera_iframe: "tools/camerabridge/stream.html"
   };
-
-  const php_r_w_config = PB.ENDPOINTS.config_rw;
-  const camera_config = PB.ENDPOINTS.camera_config;
-  // Fix/Compat: Tippfehler im Variablennamen abfangen
-  const camera_cofig = camera_config;
 
   /**
    * Sendet ein Objekt als JSON per POST und erwartet JSON als Antwort.
@@ -121,6 +110,30 @@
 
   // Alias: PB.showMsg bleibt verfügbar
   PB.showMsg = PB.showMsg || window.showMsg;
+
+  /**
+   * Liefert eine verständliche API-Fehlermeldung aus einer jQuery-AJAX-Response.
+   * Python-API-Fehler liefern JSON (error/message/error_key); bei einem nicht
+   * erreichbaren Upstream bleibt mindestens ein eindeutiger Verbindungsfehler.
+   */
+  PB.apiErrorMessage = PB.apiErrorMessage || function (xhr, status, fallback) {
+    let payload = xhr && xhr.responseJSON;
+    if (!payload && xhr && xhr.responseText) {
+      try { payload = JSON.parse(xhr.responseText); } catch (_) {}
+    }
+
+    if (payload && typeof payload === "object") {
+      const error = String(payload.error || payload.error_key || "").trim();
+      const message = String(payload.message || payload.detail || "").trim();
+      if (error && message && error !== message) return error + ": " + message;
+      if (message || error) return message || error;
+    }
+
+    const code = Number(xhr && xhr.status);
+    if (code === 0) return "Keine Verbindung zum lokalen Python-Server.";
+    if (code) return "Lokaler API-Server antwortet mit HTTP " + code + ".";
+    return fallback || status || "Unbekannter API-Fehler.";
+  };
 
   /**
    * Setzt einen Wert in einem Objekt über einen Dot-Path (z.B. 'camera.device.id').
@@ -258,7 +271,7 @@
       }
 
       // optional überschreibbar per data-attrs
-      const endpoint = String($inp.attr("data-pb-upload-endpoint") || "api/set_Active_template.php").trim();
+      const endpoint = String($inp.attr("data-pb-upload-endpoint") || "api/set_active_template").trim();
       const field = String($inp.attr("data-pb-upload-field") || "zip").trim();
 
       // Mehrfachauswahl: ein Feldname "zip[]" pro Datei, Backend legt je Datei
@@ -294,11 +307,11 @@
           }
         })
         .fail(function (xhr, status) {
-          const st = status || t("zip.upload.request_failed", "request failed");
-          const errText = t("zip.upload.error_prefix", "ZIP upload error: ") + st;
+          const detail = PB.apiErrorMessage(xhr, status, t("zip.upload.request_failed", "request failed"));
+          const errText = t("zip.upload.error_prefix", "ZIP upload error: ") + detail;
           (PB._dbg || console.warn)("[ZIP] ajax fail", status, xhr);
           PB.showMsg(errText, "danger");
-          dfd.reject(errText);
+          dfd.reject(xhr, status, errText);
         });
 
       return dfd.promise();

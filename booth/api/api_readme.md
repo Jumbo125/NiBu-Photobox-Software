@@ -1,0 +1,1 @@
+API Schnittstelle wir nun nicht mehr mit PHP, sondern läuft über Python API Schnittstelle

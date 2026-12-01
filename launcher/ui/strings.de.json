@@ -36,7 +36,7 @@
   "adv.btn.unblock": "Dateien entsperren",
   "adv.btn.fullInstall": "Vollinstallation",
   "adv.btn.firewall": "Firewall installieren",
-  "adv.btn.editPort": "Ports bearbeiten (Caddy/PHP)",
+  "adv.btn.editPort": "Ports bearbeiten (Caddy)",
   "adv.btn.task": "Taskplaner installieren",
 
   "adv.btn.watchdogStart": "Watchdog starten",
@@ -48,9 +48,9 @@
 
   "adv.port.title": "Ports für Vollinstallation",
   "adv.port.caddy": "Caddy-Port",
-  "adv.port.php": "PHP-Port",
   "adv.port.api": "API-Server (Bridge) Port",
   "adv.port.python": "Python-Port",
+  "adv.port.watchdog": "Python-Rescue-Server-Port",
 
   "adv.row.configs": "Konfigurationsdateien installiert",
   "adv.row.firewall": "Firewall",
@@ -59,6 +59,11 @@
   "state.yes": "JA",
   "state.no": "NEIN",
   "state.error": "FEHLER",
+
+  "adv.status.firewall.installed": "Alle Firewall-Regeln sind installiert.",
+  "adv.status.firewall.rulesMissing": "Firewall-Regeln fehlen: {rules}. Bitte \"Firewall installieren\" ausführen.",
+  "adv.status.task.installed": "Taskplaner-Aufgabe \"{taskName}\" ist installiert.",
+  "adv.status.task.notInstalled": "Taskplaner-Aufgabe \"{taskName}\" ist nicht installiert. Bitte \"Taskplaner installieren\" ausführen.",
 
   "log.manualRefreshStart": "[{time}] Manuelles Refresh: gestartet",
   "log.manualRefreshDone": "[{time}] Manuelles Refresh: fertig -> {summary}",

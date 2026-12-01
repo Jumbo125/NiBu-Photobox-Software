@@ -18,7 +18,7 @@ if not %errorlevel%==0 (
 "%WINDIR%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass ^
   -File "%SCRIPT_DIR%\task_install.ps1" ^
   -TaskNameFile "%SCRIPT_DIR%\watchdog_taskname.txt" ^
-  -CaddyPhpJsonFile "%SCRIPT_DIR%\caddy_php_port.json" ^
+  -CaddyPortFile "%SCRIPT_DIR%\caddy_port.json" ^
   -WatchdogTemplate "%SCRIPT_DIR%\watchdog.ps1.example" ^
   -WatchdogOut "%SCRIPT_DIR%\watchdog.ps1" ^
   -BaseDir "%BASEDIR%" ^

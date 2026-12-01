@@ -3,7 +3,7 @@
   [string]$TaskNameFile,
 
   [Parameter(Mandatory = $true)]
-  [string]$CaddyPhpJsonFile,
+  [string]$CaddyPortFile,
 
   [Parameter(Mandatory = $true)]
   [string]$WatchdogTemplate,
@@ -170,10 +170,10 @@ try {
 
   Add-Step $steps 'taskName' $true "$taskPath$taskNameOnly"
 
-  $caddyPort = Get-JsonPortOrDefault -Path $CaddyPhpJsonFile -Names @('CADDY_PORT','caddy_port','caddyPort') -DefaultValue 8050
-  $phpPort   = Get-JsonPortOrDefault -Path $CaddyPhpJsonFile -Names @('PHP_PORT','php_port','phpPort') -DefaultValue 8051
+  $caddyPort = Get-JsonPortOrDefault -Path $CaddyPortFile -Names @('CADDY_PORT','caddy_port','caddyPort') -DefaultValue 8050
   $bridgePort = Get-BridgePortOrDefault -BaseDir $BaseDir -LauncherDir (Split-Path -Parent $TaskNameFile) -DefaultValue 8052
-  Add-Step $steps 'readPorts' $true "caddy=$caddyPort php=$phpPort bridge=$bridgePort"
+  $pythonPort = Get-JsonPortOrDefault -Path (Join-Path $BaseDir 'booth\tools\python_portable\server_config.json') -Names @('Python_ServerPort','python_server_port','pythonServerPort') -DefaultValue 8053
+  Add-Step $steps 'readPorts' $true "caddy=$caddyPort bridge=$bridgePort python=$pythonPort"
 
   if (-not (Test-Path -LiteralPath $WatchdogTemplate)) {
     Write-JsonAndExit @{
@@ -187,8 +187,8 @@ try {
     $tpl = Get-Content -LiteralPath $WatchdogTemplate -Raw
     $tpl = $tpl.Replace('__BASEDIR__', $BaseDir)
     $tpl = $tpl.Replace('__CADDY_PORT__', [string]$caddyPort)
-    $tpl = $tpl.Replace('__PHP_PORT__', [string]$phpPort)
     $tpl = $tpl.Replace('__BRIDGE_PORT__', [string]$bridgePort)
+    $tpl = $tpl.Replace('__PY_PORT__', [string]$pythonPort)
 
     $outDir = Split-Path -Parent $WatchdogOut
     if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
@@ -279,8 +279,8 @@ try {
     interval    = $IntervalSeconds
     ports       = @{
       caddy = $caddyPort
-      php   = $phpPort
       bridge = $bridgePort
+      python = $pythonPort
     }
     steps       = $steps
   } 0

@@ -36,7 +36,7 @@
   "adv.btn.unblock": "Unblock files",
   "adv.btn.fullInstall": "Full install",
   "adv.btn.firewall": "Install firewall rules",
-  "adv.btn.editPort": "Edit Ports (Caddy/PHP)",
+  "adv.btn.editPort": "Edit Ports (Caddy)",
   "adv.btn.task": "Install Task Scheduler",
 
   "adv.btn.watchdogStart": "Start watchdog",
@@ -48,9 +48,9 @@
 
   "adv.port.title": "Ports for full install",
   "adv.port.caddy": "Caddy port",
-  "adv.port.php": "PHP port",
   "adv.port.api": "API Server (Bridge) port",
   "adv.port.python": "Python port",
+  "adv.port.watchdog": "Python rescue-server port",
 
   "adv.row.configs": "Config files installed",
   "adv.row.firewall": "Firewall",
@@ -59,6 +59,11 @@
   "state.yes": "YES",
   "state.no": "NO",
   "state.error": "ERROR",
+
+  "adv.status.firewall.installed": "All firewall rules are installed.",
+  "adv.status.firewall.rulesMissing": "Firewall rules are missing: {rules}. Please run \"Install firewall rules\".",
+  "adv.status.task.installed": "Task Scheduler task \"{taskName}\" is installed.",
+  "adv.status.task.notInstalled": "Task Scheduler task \"{taskName}\" is not installed. Please run \"Install Task Scheduler\".",
 
   "log.manualRefreshStart": "[{time}] Manual refresh: started",
   "log.manualRefreshDone": "[{time}] Manual refresh: done -> {summary}",
