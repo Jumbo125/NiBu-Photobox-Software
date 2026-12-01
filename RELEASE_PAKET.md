@@ -39,6 +39,10 @@ Camera-Bridge, den Python-Hauptserver und den Python-Watchdog:
 - Python-Hauptserver: `8053`
 - Python-Watchdog: `8054`
 
+Der Windows-Task erscheint im Aufgabenplaner als
+`NiBu Photobooth Watchdog - V4_without_php`. In der Aufgabenbeschreibung steht
+zusätzlich, dass es sich um die PHP-freie V4-Version handelt.
+
 Beim Packen werden `launcher/caddy_port.json`,
 `launcher/defaultConfig/server_config.json` und
 `launcher/defaultConfig/ApiServer_settings.json` frisch aus ihren Templates

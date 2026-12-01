@@ -38,6 +38,7 @@
     "booth\\tools\\camerabridge\\APIServer\\Photobox.Bridge.ApiServer.exe",
     "booth\\tools\\camerabridge\\Worker\\CameraWorker.exe",
     "launcher\\install.bat", "launcher\\copy_original_config.ps1", "launcher\\ops_manifest.json",
+    "launcher\\watchdog_taskname.template.txt",
     "launcher\\caddy_port.template.json", "launcher\\defaultConfig\\server_config.template.json",
     "launcher\\defaultConfig\\ApiServer_settings.template.json",
     "launcher\\defaultConfig\\appsettings.json", "launcher\\defaultConfig\\config.json",
@@ -56,6 +57,7 @@
     "booth\\tools\\camerabridge\\APIServer\\Photobox.Bridge.ApiServer.exe",
     "booth\\tools\\camerabridge\\Worker\\CameraWorker.exe",
     "launcher\\install.bat", "launcher\\copy_original_config.ps1", "launcher\\ops_manifest.json",
+    "launcher\\watchdog_taskname.txt",
     "launcher\\caddy_port.json", "launcher\\defaultConfig\\server_config.json",
     "launcher\\defaultConfig\\ApiServer_settings.json",
     "Install_NiBu_CodeSigning_Cert.cmd", "sig\\CodeSigning_Nibu_Software.cer"
@@ -74,6 +76,11 @@
     {
       "source": "launcher\\defaultConfig\\ApiServer_settings.template.json",
       "destination": "launcher\\defaultConfig\\ApiServer_settings.json",
+      "replacements": {}
+    },
+    {
+      "source": "launcher\\watchdog_taskname.template.txt",
+      "destination": "launcher\\watchdog_taskname.txt",
       "replacements": {}
     }
   ]
