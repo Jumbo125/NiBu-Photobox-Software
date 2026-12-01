@@ -75,6 +75,7 @@
     "booth\\tools\\camerabridge\\APIServer\\Photobox.Bridge.ApiServer.exe",
     "booth\\tools\\camerabridge\\Worker\\CameraWorker.exe",
     "launcher\\install.bat",
+    "launcher\\watchdog_taskname.template.txt",
     "launcher\\defaultConfig\\server_config.template.json",
     "launcher\\defaultConfig\\ApiServer_settings.template.json",
     "launcher\\defaultConfig\\appsettings.json",
@@ -96,6 +97,7 @@
     "booth\\tools\\camerabridge\\APIServer\\Photobox.Bridge.ApiServer.exe",
     "booth\\tools\\camerabridge\\Worker\\CameraWorker.exe",
     "launcher\\install.bat",
+    "launcher\\watchdog_taskname.txt",
     "launcher\\caddy_php_port.json",
     "launcher\\defaultConfig\\server_config.json",
     "launcher\\defaultConfig\\ApiServer_settings.json",
@@ -116,6 +118,11 @@
     {
       "source": "launcher\\defaultConfig\\ApiServer_settings.template.json",
       "destination": "launcher\\defaultConfig\\ApiServer_settings.json",
+      "replacements": {}
+    },
+    {
+      "source": "launcher\\watchdog_taskname.template.txt",
+      "destination": "launcher\\watchdog_taskname.txt",
       "replacements": {}
     }
   ]
