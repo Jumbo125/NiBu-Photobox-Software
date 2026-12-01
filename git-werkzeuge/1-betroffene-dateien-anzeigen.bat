@@ -4,8 +4,8 @@ chcp 65001 >nul
 pushd "%~dp0.."
 
 echo.
-echo Betroffene Dateien (lokale Aenderungen):
-git status --short
+echo Dateien, die zwischen lokalem Stand und origin/main abweichen:
+git diff --name-status HEAD origin/main
 echo.
 pause
 

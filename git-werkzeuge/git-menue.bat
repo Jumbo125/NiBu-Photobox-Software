@@ -14,8 +14,8 @@ echo.
 echo Aktueller Branch:
 git branch --show-current
 echo.
-echo  0. Aenderungen abgleichen (Status mit Remote vergleichen)
-echo  1. Betroffene Dateien anzeigen
+echo  0. Remote-Informationen aktualisieren (git fetch origin)
+echo  1. Lokalen Stand mit origin/main vergleichen
 echo  2. Aenderungen vom Remote holen (git pull)
 echo.
 set "auswahl="
