@@ -40,9 +40,11 @@ Camera-Bridge, den Python-Hauptserver und den Python-Watchdog:
 - Python-Watchdog: `8054`
 
 Beim Packen werden `launcher/caddy_port.json`,
-`launcher/defaultConfig/server_config.json` und
-`launcher/defaultConfig/ApiServer_settings.json` frisch aus ihren Templates
-erzeugt. Das ZIP enthaelt deshalb keine lokale Port- oder Pfadkonfiguration.
+`launcher/defaultConfig/server_config.json`,
+`launcher/defaultConfig/ApiServer_settings.json` und
+`launcher/watchdog_taskname.txt` frisch aus ihren Templates erzeugt. Das ZIP
+enthaelt deshalb keine lokale Port- oder Pfadkonfiguration, aber den fuer die
+Taskplaner-Pruefung benoetigten Standard-Tasknamen.
 
 ## Enthalten und bewusst ausgeschlossen
 
