@@ -1,7 +1,6 @@
 <# Builds a clean, complete NiBu installation ZIP from release-package.json. #>
 param(
     [string]$Version,
-    [string]$OutDir = "$env:USERPROFILE\Desktop",
     [switch]$DryRun
 )
 
@@ -39,7 +38,7 @@ Write-Host "Paketliste:  $ConfigPath"
 if (-not $Version) { $Version = Read-Host 'Versionsnummer eingeben (z. B. 2_10)' }
 if ([string]::IsNullOrWhiteSpace($Version)) { throw 'Keine Versionsnummer angegeben.' }
 if ($Version -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]*$') { throw "Ungueltige Versionsnummer '$Version'." }
-if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = "$env:USERPROFILE\Desktop" }
+$OutDir = Join-Path (Join-Path $ScriptDir 'Release') $Version
 
 $DateStr = Get-Date -Format 'dd_MM_yyyy'
 $ZipName = '{0}_v{1}_{2}.zip' -f $Package.packageName, $Version, $DateStr
