@@ -222,7 +222,8 @@ try {
   $tLogon    = New-ScheduledTaskTrigger -AtLogOn -User $taskUser
   $principal = New-ScheduledTaskPrincipal -UserId $taskUser -LogonType Interactive -RunLevel Highest
   $settings  = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
-  $task      = New-ScheduledTask -Action $action -Trigger @($tLogon) -Principal $principal -Settings $settings
+  $taskDescription = 'NiBu Photobooth V4_without_php - startet und ueberwacht Caddy, Python und Camera-Bridge beim Anmelden.'
+  $task      = New-ScheduledTask -Action $action -Trigger @($tLogon) -Principal $principal -Settings $settings -Description $taskDescription
 
   try {
     Unregister-ScheduledTask -TaskName $taskNameOnly -TaskPath $taskPath -Confirm:$false -ErrorAction Stop
@@ -268,6 +269,7 @@ try {
     task        = $raw
     taskName    = $taskNameOnly
     taskPath    = $taskPath
+    description = $taskDescription
     started     = $started
     runAs       = $taskUser
     principal   = @{

@@ -1,19 +1,21 @@
 # NiBu-Installationspaket erstellen (PHP-freie Version)
 
 Fuer ein neues Windows-System genuegt ein Doppelklick auf `Release-bauen.cmd`
-im Hauptordner. Windows fragt dabei einmal nach der Administratorfreigabe,
+in diesem Ordner. Windows fragt dabei einmal nach der Administratorfreigabe,
 damit alle geschuetzten Python-Abhaengigkeiten zuverlaessig gelesen werden
 koennen. Das Fenster fragt nach der Versionsnummer. Bei Eingabe von `2_10`
 entsteht zum Beispiel:
 
-`NiBu_Photobox_win64_v2_10_30_11_2026.zip`
+`Make_Release/Release/2_10/NiBu_Photobox_win64_v2_10_30_11_2026.zip`
 
-Daneben wird eine Datei mit der SHA256-Pruefsumme angelegt. Standardmaessig
-liegen beide Dateien auf dem Desktop.
+Daneben wird eine Datei mit der SHA256-Pruefsumme angelegt. Alle erzeugten
+Dateien liegen nach Version getrennt unter `Make_Release/Release/<Version>/`
+und werden nicht in Git eingecheckt.
 
 Alternativ im Terminal:
 
 ```powershell
+Set-Location .\Make_Release
 .\Release-bauen.ps1 -Version 2_10
 ```
 
@@ -26,7 +28,7 @@ kein ZIP erzeugt:
 
 ## Zentrale Paketliste
 
-Alle Paketregeln stehen in [launcher/release-package.json](launcher/release-package.json).
+Alle Paketregeln stehen in [release-package.json](release-package.json).
 Es wird alles aufgenommen, ausser den dort ausgeschlossenen Ordnern und
 Dateien. Die Datei definiert auch die Pflichtdateien, die erzeugten
 Standardkonfigurationen und die Standardports.

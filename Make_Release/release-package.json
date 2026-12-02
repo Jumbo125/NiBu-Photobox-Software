@@ -8,7 +8,7 @@
     "watchdog": 8054
   },
   "excludeDirs": [
-    ".git", ".agents", ".claude", ".vscode", ".github", "DEV", "test",
+    ".git", ".agents", ".claude", ".vscode", ".github", "DEV", "test", "Make_Release",
     "booth_alt_nicht_ändern", "dumps", "screenshots", "Debug", "config-skizze",
     "logs", "photos", "php", "booth\\api", "booth\\config\\config",
     "booth\\.ACTIVE_SESSION_TMP", "booth\\CAPTURE", "booth\\EVENTS", "booth\\uploads",

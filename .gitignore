@@ -85,8 +85,9 @@ launcher/VC_redist.x64.exe
 # Edge-Kiosk-Browserprofil (lokaler State/Cache, keine Quelldatei)
 launcher/edge_kiosk_profile/
 
-# Gepackte Release-ZIPs + SHA256 (DEV/Releases-packen.ps1)
-DEV/Releases/
+# Erzeugte Release-Pakete bleiben lokal. Die README erklaert den Download ueber GitHub Releases.
+/Make_Release/Release/*
+!/Make_Release/Release/README.md
 
 
 /NibuBox_Autostart.lnk
