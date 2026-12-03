@@ -332,8 +332,10 @@ window.TE = window.TE || {};
 
     const x = Math.round(rect ? rect.left : (o.left || 0));
     const y = Math.round(rect ? rect.top : (o.top || 0));
-    const w = Math.round(rect ? rect.width : o.getScaledWidth());
-    const h = Math.round(rect ? rect.height : o.getScaledHeight());
+    // W/H reflect the object's own (unrotated) size, not the rotated
+    // bounding box, so repeated edits don't inflate the object on each pass.
+    const w = Math.round(o.getScaledWidth());
+    const h = Math.round(o.getScaledHeight());
     const r = Math.round(o.angle || 0);
 
     set('inX', x);

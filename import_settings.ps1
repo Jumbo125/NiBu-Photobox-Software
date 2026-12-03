@@ -7,18 +7,13 @@
     the same allow-list and size limits as /api/settings_import, but works
     directly on the installation directory.
 
-    If an installation has already created its service configuration, the
-    service files are deliberately left unchanged by default: paths, ports
-    and authentication keys are usually specific to this computer.  Missing
-    service files are always restored so that a completely new installation
-    can be bootstrapped from a settings backup.  Use -RestoreServiceSettings
-    only when those existing files should also be restored from the backup.
+    All allowed files, including the service configuration files (ports,
+    auth keys, serial ports etc.), are merged field-by-field with whatever
+    is already on disk -- imported values win on conflicts, matching the
+    behaviour of /api/settings_import.
 
 .EXAMPLE
     .\import_settings.ps1 -Archive C:\Backup\photobooth-settings.zip
-
-.EXAMPLE
-    .\import_settings.ps1 -Archive C:\Backup\photobooth-settings.zip -RestoreServiceSettings
 #>
 
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
@@ -27,9 +22,7 @@ param(
     [string]$Archive,
 
     # Normally this is the booth installation directory beside this script.
-    [string]$BaseDir = (Join-Path $PSScriptRoot 'booth'),
-
-    [switch]$RestoreServiceSettings
+    [string]$BaseDir = (Join-Path $PSScriptRoot 'booth')
 )
 
 Set-StrictMode -Version Latest
@@ -44,11 +37,6 @@ $AllowedFiles = @(
     'config/config/render_config.json',
     'config/config/pythonServerStart_config.json',
     'config/config/print_config.json',
-    'tools/python_portable/server_config.json',
-    'tools/camerabridge/APIServer/ApiServer_settings.json',
-    'tools/camerabridge/Worker/appsettings.json'
-)
-$ServiceFiles = @(
     'tools/python_portable/server_config.json',
     'tools/camerabridge/APIServer/ApiServer_settings.json',
     'tools/camerabridge/Worker/appsettings.json'
@@ -166,8 +154,6 @@ try {
 
     $allowedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $AllowedFiles | ForEach-Object { [void]$allowedSet.Add($_) }
-    $serviceSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    $ServiceFiles | ForEach-Object { [void]$serviceSet.Add($_) }
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $prepared = New-Object System.Collections.Generic.List[object]
     $totalSize = [int64]0
@@ -216,12 +202,6 @@ try {
             }
 
             $target = Get-SafeTargetPath -Root $baseFull -RelativePath $relative
-            $isExistingServiceFile = $serviceSet.Contains($relative) -and (Test-Path -LiteralPath $target -PathType Leaf)
-            if ($isExistingServiceFile -and -not $RestoreServiceSettings) {
-                Write-Host "[SKIP] $relative (lokale Dienstkonfiguration bleibt erhalten)" -ForegroundColor Yellow
-                continue
-            }
-
             $merged = Merge-ImportedSettings (Read-JsonFileForMerge $target) $imported
             $outputText = ($merged | ConvertTo-Json -Depth 100) + [Environment]::NewLine
             $targetDir = Split-Path -Parent $target
@@ -268,10 +248,6 @@ try {
     Write-Host "[OK] $($committed.Count) Einstellungsdatei(en) importiert." -ForegroundColor Green
     foreach ($file in $committed) {
         Write-Host "  - $($file.Relative)"
-    }
-    if (-not $RestoreServiceSettings) {
-        Write-Host 'Hinweis: Bereits vorhandene Dienstkonfigurationen wurden nicht überschrieben.' -ForegroundColor Yellow
-        Write-Host 'Für eine vollständige Wiederherstellung erneut mit -RestoreServiceSettings ausführen.' -ForegroundColor Yellow
     }
     Write-Host 'Vorherige Dateien wurden neben den jeweiligen Dateien als *.settings_import_*.bak gesichert.'
 }
