@@ -7,9 +7,12 @@
 
 ![Python](https://camo.githubusercontent.com/e14a118e41ec77a1d51020fe2687bc9a24f81af4a389739afb876306ee7a64c6/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f507974686f6e2d332e782d626c75653f6c6f676f3d707974686f6e)  
 ![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)
-![PHP](https://img.shields.io/badge/PHP-8%2B-777BB4?logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-bis%20V4-777BB4?logo=php&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Caddy](https://img.shields.io/badge/Caddy-Server-1F88C0?logo=caddy&logoColor=white)
+
+> **Hinweis / Note (V4):** Ab V4 wird **kein PHP mehr verwendet** – das Backend läuft vollständig über den bereits seit Projektbeginn vorhandenen **Python-Server**, der zuvor nur für das Bild-Rendering zuständig war.  
+> As of V4, **PHP is no longer used** – the backend runs entirely on the **Python server** that has existed since the start of the project and was previously only used for image rendering.
 
 ---
 
@@ -26,8 +29,6 @@
 | Allgemeine Einstellungen | Druckereinstellungen | Render-Einstellungen |
 
 Browser-basierte Steuerung für eine Fotobox im Kioskbetrieb: **Startscreen**, **Capture-Flow**, **Template-Editor**, **CameraBridge** (LiveView/Capture) und **Python Tool-Server** (Render/Print/Service-Control).
-
-**Hinweis (ab V4):** Ab Version 4 wird **kein PHP mehr verwendet**. Sämtliche Backend-Funktionalität (inkl. Config-Read/Write, Template-Info, Session-Snapshot, Uploads) läuft über den bereits seit Projektbeginn vorhandenen **Python Tool-Server**, der zuvor nur für das Bild-Rendering zuständig war.
 
 **Linux-Status:** Die Linux-Unterstützung ist bereits **größtenteils vorbereitet**, es müssen aber je nach Deployment noch einzelne Punkte angepasst werden (z. B. Pfade, Service-Start, Drucker-Listing/Integrationen).
 
@@ -236,8 +237,6 @@ https://www.nelsonpires.com/software/dimmer
 
 
 Browser-based controller for a kiosk-style photo booth: **start screen**, **capture flow**, **template editor**, **CameraBridge** (live view/capture) and a **Python tool server** (render/print/service control).
-
-**Note (as of V4):** As of version 4, **PHP is no longer used**. All backend functionality (incl. config read/write, template info, session snapshot, uploads) now runs through the **Python tool server** that has been part of the project since the beginning and was previously only used for image rendering.
 
 **Linux status:** Linux support is **mostly prepared**, but depending on your deployment you still need to adjust a few things (e.g., paths, service startup, printer listing/integrations).
 
