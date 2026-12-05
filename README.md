@@ -7,6 +7,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)  
 ![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)
+![PHP](https://img.shields.io/badge/PHP-bis%20V3.1-777BB4?logo=php&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Caddy](https://img.shields.io/badge/Caddy-Server-1F88C0?logo=caddy&logoColor=white)
 
@@ -30,7 +31,7 @@ Browser-basierte Steuerung für eine Fotobox im Kioskbetrieb: **Startscreen**, *
 
 **DNP Drucker:** Die Schnittstelle/Integration für **DNP Drucker** ist bereits integriert.
 
-**PHP:** PHP wird **nicht mehr verwendet**. Die frühere PHP-API wurde vollständig entfernt/ersetzt, die Software ist seit V4 **PHP-frei**.
+**PHP:** PHP wird **nicht mehr verwendet**. Die frühere PHP-API wurde vollständig entfernt/ersetzt, die Software ist seit V4 **PHP-frei**. Der letzte Stand mit PHP ist im Branch `3.1` archiviert.
 
 ### Architektur (Überblick)
 ![Architektur-Skizze](config-skizze/photobox_architektur.png)
@@ -238,7 +239,7 @@ Browser-based controller for a kiosk-style photo booth: **start screen**, **capt
 
 **DNP printers:** The interface/integration for **DNP printers** is already integrated.
 
-**PHP:** PHP is **no longer used**. The former PHP API has been fully removed/replaced — the software is **PHP-free** since V4.
+**PHP:** PHP is **no longer used**. The former PHP API has been fully removed/replaced — the software is **PHP-free** since V4. The last PHP-based state is archived in the `3.1` branch.
 
 ### Architecture (overview)
 
