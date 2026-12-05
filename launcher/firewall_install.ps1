@@ -110,19 +110,16 @@ function Get-EffectivePorts {
 
     $ports = [ordered]@{
         CaddyPort  = 8050
-        PhpPort    = 8051
         BridgePort = 8052
         PyPort     = 8053
+        WatchdogPort = 8054
     }
 
-    $caddyJsonPath = Join-Path $LauncherDir 'caddy_php_port.json'
-    $caddyJson = Read-JsonFirst -Paths @($caddyJsonPath) -Label 'caddy_php_port.json'
+    $caddyJsonPath = Join-Path $LauncherDir 'caddy_port.json'
+    $caddyJson = Read-JsonFirst -Paths @($caddyJsonPath) -Label 'caddy_port.json'
     if ($caddyJson) {
         $caddy = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('CADDY_PORT', 'caddy_port', 'caddyPort'))
         if ($null -ne $caddy) { $ports.CaddyPort = $caddy }
-
-        $php = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('PHP_PORT', 'php_port', 'phpPort'))
-        if ($null -ne $php) { $ports.PhpPort = $php }
     }
 
     $apiJsonPaths = @(
@@ -146,10 +143,12 @@ function Get-EffectivePorts {
 
     $bridgeFromServer = $null
     $pyFromServer = $null
+    $watchdogFromServer = $null
     $serverJson = Read-JsonFirst -Paths $serverJsonPaths -Label 'server_config.json'
     if ($serverJson) {
         $bridgeFromServer = Get-PortOrNull (Get-FirstValue -Object $serverJson -Paths @('port', 'Port'))
         $pyFromServer = Get-PortOrNull (Get-FirstValue -Object $serverJson -Paths @('Python_ServerPort', 'python_server_port', 'pythonServerPort', 'PY_PORT', 'py_port', 'pyPort', 'PythonPort', 'pythonPort'))
+        $watchdogFromServer = Get-PortOrNull (Get-FirstValue -Object $serverJson -Paths @('WatchdogPort', 'watchdog_port', 'watchdogPort'))
 
         if ($null -eq $bridgeFromApi -and $null -ne $bridgeFromServer) {
             $ports.BridgePort = $bridgeFromServer
@@ -157,6 +156,9 @@ function Get-EffectivePorts {
 
         if ($null -ne $pyFromServer) {
             $ports.PyPort = $pyFromServer
+        }
+        if ($null -ne $watchdogFromServer) {
+            $ports.WatchdogPort = $watchdogFromServer
         }
     }
 
@@ -226,11 +228,11 @@ function Resolve-PortSource([string]$launcherDir, [string]$baseDir, [string]$por
 
   switch ($normKey) {
     'CADDYPORT'        { return @{ ok=$true; port=[int]$effectivePorts.CaddyPort;  error=$null } }
-    'PHPPORT'          { return @{ ok=$true; port=[int]$effectivePorts.PhpPort;    error=$null } }
     'BRIDGEPORT'       { return @{ ok=$true; port=[int]$effectivePorts.BridgePort; error=$null } }
     'PYPORT'           { return @{ ok=$true; port=[int]$effectivePorts.PyPort;     error=$null } }
     'PYTHONPORT'       { return @{ ok=$true; port=[int]$effectivePorts.PyPort;     error=$null } }
     'PYTHONSERVERPORT' { return @{ ok=$true; port=[int]$effectivePorts.PyPort;     error=$null } }
+    'WATCHDOGPORT'     { return @{ ok=$true; port=[int]$effectivePorts.WatchdogPort; error=$null } }
     'PORT' {
       if ($srcFile -match 'server_config\.json$' -or $srcFile -match 'ApiServer_settings\.json$') {
         return @{ ok=$true; port=[int]$effectivePorts.BridgePort; error=$null }

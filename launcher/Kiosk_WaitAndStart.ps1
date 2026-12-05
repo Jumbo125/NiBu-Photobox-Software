@@ -10,7 +10,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$CaddyJsonPath = Join-Path $ScriptDir 'caddy_php_port.json'
+$CaddyJsonPath = Join-Path $ScriptDir 'caddy_port.json'
 
 $BrowserExePath = [System.IO.Path]::GetFullPath((Join-Path $ScriptDir '..\browser\Fotobox.WebView2Host.exe'))
 $BrowserDir     = Split-Path -Parent $BrowserExePath
@@ -112,7 +112,10 @@ function Test-HttpOk {
   )
 
   try {
-    if ($Url -like '*?*') { $sep = '&' } else { $sep = '?' }
+    # `-like '*?*'` treats `?` as a wildcard and therefore matched every
+    # non-empty URL.  That appended `&t=...` to the path (not a query
+    # string), causing the Caddy health check to return 404.
+    if ($Url.Contains('?')) { $sep = '&' } else { $sep = '?' }
     $u = "$Url${sep}t=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"
 
     $req = [System.Net.WebRequest]::Create($u)
@@ -190,12 +193,12 @@ if (-not (Test-Path -LiteralPath $BrowserExePath)) {
 $caddyPort   = Read-CaddyPort -Fallback $DefaultCaddyPort
 $baseUrl     = "http://127.0.0.1:$caddyPort/"
 $healthCaddy = "http://127.0.0.1:$caddyPort/watchdog/_health.txt"
-$healthPhp   = "http://127.0.0.1:$caddyPort/watchdog/_php_ping.php"
+$healthApi   = "http://127.0.0.1:$caddyPort/pyapi/ping"
 
 Log ("BrowserExe={0}" -f $BrowserExePath)
 Log ("CADDY_PORT={0}" -f $caddyPort)
 Log ("HealthCaddy={0}" -f $healthCaddy)
-Log ("HealthPhp={0}" -f $healthPhp)
+Log ("HealthApi={0}" -f $healthApi)
 
 if (Host-AlreadyRunning -ExePath $BrowserExePath) {
   Log ("Browser-App bereits aktiv. Exit.")
@@ -211,7 +214,7 @@ while ($true) {
   $elapsed = ((Get-Date) - $start).TotalSeconds
 
   $ok1 = Test-HttpOk -Url $healthCaddy -TimeoutMs $HttpTimeoutMs
-  $ok2 = Test-HttpOk -Url $healthPhp -TimeoutMs $HttpTimeoutMs
+  $ok2 = Test-HttpOk -Url $healthApi -TimeoutMs $HttpTimeoutMs
 
   if ($ok1 -and $ok2) {
     Log ("Health OK nach {0} Versuchen ({1} s). Starte Browser-App auf: {2}" -f $tries, [int]$elapsed, $baseUrl)
@@ -220,8 +223,8 @@ while ($true) {
   }
 
   if ($tries -eq 1 -or ($tries % 10 -eq 0)) {
-    Log ("Warte... (try={0}, {1} s) caddy={2} php={3}" -f $tries, [int]$elapsed, $ok1, $ok2)
-    [Console]::WriteLine(("[NiBuBox] Versuch {0} ({1} s): warte auf Server... caddy={2} php={3}" -f $tries, [int]$elapsed, $ok1, $ok2))
+    Log ("Warte... (try={0}, {1} s) caddy={2} python-api={3}" -f $tries, [int]$elapsed, $ok1, $ok2)
+    [Console]::WriteLine(("[NiBuBox] Versuch {0} ({1} s): warte auf Server... caddy={2} python-api={3}" -f $tries, [int]$elapsed, $ok1, $ok2))
   }
 
   # Fallback: wenn Server nach FallbackStartAfterSecs noch nicht laufen, einmalig start.bat aufrufen

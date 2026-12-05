@@ -81,27 +81,23 @@ function Load-Ports {
 
     $ports = [ordered]@{
         CaddyPort  = 8050
-        PhpPort    = 8051
         BridgePort = 8052
         PyPort     = 8053
+        WatchdogPort = 8054
     }
 
-    $caddyPhpJsonPath = Join-Path $LauncherDir 'caddy_php_port.json'
     $apiSettingsPath  = Join-Path $BaseDir 'booth\tools\camerabridge\APIServer\ApiServer_settings.json'
     $serverConfigPath = Join-Path $BaseDir 'booth\tools\python_portable\server_config.json'
+    $caddyPortPath = Join-Path $LauncherDir 'caddy_port.json'
 
-    if (Test-Path -LiteralPath $caddyPhpJsonPath) {
+    if (Test-Path -LiteralPath $caddyPortPath) {
         try {
-            $cp = Get-Content -Raw -LiteralPath $caddyPhpJsonPath | ConvertFrom-Json
-            Set-PortIfValid -Value (Get-JsonPropertyValue -Object $cp -Names @('CADDY_PORT','caddy_port','caddyPort')) -Target ([ref]$ports.CaddyPort)
-            Set-PortIfValid -Value (Get-JsonPropertyValue -Object $cp -Names @('PHP_PORT','php_port','phpPort')) -Target ([ref]$ports.PhpPort)
+            $caddyConfig = Get-Content -Raw -LiteralPath $caddyPortPath | ConvertFrom-Json
+            Set-PortIfValid -Value (Get-JsonPropertyValue -Object $caddyConfig -Names @('CADDY_PORT','caddy_port','caddyPort')) -Target ([ref]$ports.CaddyPort)
         }
         catch {
-            Write-Warning "caddy_php_port.json konnte nicht gelesen werden: $($_.Exception.Message)"
+            Write-Warning "caddy_port.json konnte nicht gelesen werden: $($_.Exception.Message)"
         }
-    }
-    else {
-        Write-Warning "caddy_php_port.json nicht gefunden: $caddyPhpJsonPath"
     }
 
     if (Test-Path -LiteralPath $apiSettingsPath) {
@@ -129,6 +125,7 @@ Set-PortIfValid -Value $bridge -Target ([ref]$ports.BridgePort)
             $server = Get-Content -Raw -LiteralPath $serverConfigPath | ConvertFrom-Json
             $serverBridge = Get-JsonPropertyValue -Object $server -Names @('port','Port')
             $serverPy     = Get-JsonPropertyValue -Object $server -Names @('Python_ServerPort','python_server_port','pythonServerPort','PY_PORT','py_port','pyPort')
+            $serverWatchdog = Get-JsonPropertyValue -Object $server -Names @('WatchdogPort','watchdog_port','watchdogPort')
 
             if ($null -ne $serverBridge) {
                 $tmpBridge = $ports.BridgePort
@@ -139,6 +136,7 @@ Set-PortIfValid -Value $bridge -Target ([ref]$ports.BridgePort)
             }
 
             Set-PortIfValid -Value $serverPy -Target ([ref]$ports.PyPort)
+            Set-PortIfValid -Value $serverWatchdog -Target ([ref]$ports.WatchdogPort)
         }
         catch {
             Write-Warning "server_config.json konnte nicht gelesen werden: $($_.Exception.Message)"
@@ -186,11 +184,11 @@ if (($Clean -or $Web) -and -not $IsAdmin) {
 # ============================================================
 $LoadedPorts = Load-Ports -LauncherDir $ScriptDir -BaseDir $BaseDir
 $CaddyPort   = [int]$LoadedPorts.CaddyPort
-$PhpPort     = [int]$LoadedPorts.PhpPort
 $BridgePort  = [int]$LoadedPorts.BridgePort
 $PyPort      = [int]$LoadedPorts.PyPort
+$WatchdogPort = [int]$LoadedPorts.WatchdogPort
 
-Write-Host "Ports: Caddy=$CaddyPort PHP=$PhpPort Bridge=$BridgePort Python=$PyPort"
+Write-Host "Ports: Caddy=$CaddyPort Bridge=$BridgePort Python=$PyPort Watchdog=$WatchdogPort"
 
 # ============================================================
 # STOP-LOGIK
@@ -209,7 +207,7 @@ if ($Clean) {
     }
 }
 elseif ($Web) {
-    Write-Host '--- WEB: stoppe nur Caddy + PHP ---'
+    Write-Host '--- WEB: stoppe nur Caddy ---'
     & $StopBat /web /nopause
     $stopExitCode = $LASTEXITCODE
     if ($stopExitCode -ne 0) {
@@ -223,12 +221,11 @@ elseif ($Web) {
 $CaddyExe  = Join-Path $BaseDir 'caddy_windows_amd64.exe'
 $CaddyFile = Join-Path $BaseDir 'Caddy\Caddyfile'
 
-$PhpExe    = Join-Path $BaseDir 'php\php-cgi.exe'
-$PhpIni    = Join-Path $BaseDir 'php\php.ini'
-
 $BridgeExe = Join-Path $BaseDir 'booth\tools\camerabridge\APIServer\Photobox.Bridge.ApiServer.exe'
 $PyExe     = Join-Path $BaseDir 'booth\tools\python_portable\python.exe'
 $PyServer  = Join-Path $BaseDir 'booth\tools\python_portable\python_server.py'
+$WatchdogServer = Join-Path $BaseDir 'booth\tools\python_portable\watchdog_server.py'
+$ServerConfig = Join-Path $BaseDir 'booth\tools\python_portable\server_config.json'
 
 # --- harte Existenzprüfung ---
 if (-not (Test-Path -LiteralPath $CaddyExe)) {
@@ -239,12 +236,28 @@ if (-not (Test-Path -LiteralPath $CaddyFile)) {
     throw "Caddyfile nicht gefunden: $CaddyFile"
 }
 
-if (-not (Test-Path -LiteralPath $PhpExe)) {
-    throw "PHP CGI executable nicht gefunden: $PhpExe"
-}
+if (-not $Web) {
+    foreach ($required in @($PyExe, $PyServer, $WatchdogServer, $ServerConfig)) {
+        if (-not (Test-Path -LiteralPath $required)) {
+            throw "Python-Hauptserver, Watchdog oder Konfiguration nicht gefunden: $required"
+        }
+    }
 
-if (-not (Test-Path -LiteralPath $PhpIni)) {
-    throw "php.ini nicht gefunden: $PhpIni"
+    try {
+        $serverConfigData = Get-Content -Raw -LiteralPath $ServerConfig | ConvertFrom-Json
+        $watchdogPort = Get-JsonPropertyValue -Object $serverConfigData -Names @('WatchdogPort', 'watchdog_port', 'watchdogPort')
+        $authKey = Get-JsonPropertyValue -Object $serverConfigData -Names @('AuthKey', 'auth_key', 'authKey')
+        $validatedWatchdogPort = 0
+        if (-not [int]::TryParse([string]$watchdogPort, [ref]$validatedWatchdogPort) -or $validatedWatchdogPort -lt 1 -or $validatedWatchdogPort -gt 65535) {
+            throw 'WatchdogPort fehlt oder ist ungueltig.'
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$authKey)) {
+            throw 'AuthKey fuer den Watchdog fehlt.'
+        }
+    }
+    catch {
+        throw "server_config.json ist fuer den Python-Watchdog ungueltig: $($_.Exception.Message)"
+    }
 }
 
 # ============================================================
@@ -343,6 +356,84 @@ function Start-Once {
     }
 }
 
+function Start-PythonScriptOnce {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Exe,
+
+        [Parameter(Mandatory)]
+        [string]$ScriptPath,
+
+        [Parameter(Mandatory)]
+        [string]$WorkDir,
+
+        [Parameter(Mandatory)]
+        [int]$Port,
+
+        [Parameter(Mandatory)]
+        [string]$Label
+    )
+
+    if (Test-LocalHttpPing -Port $Port) {
+        Write-Host "[OK] Laeuft bereits: $Label (Port $Port)"
+        return
+    }
+
+    $normalizedScript = (Normalize-PathSafe $ScriptPath).ToLowerInvariant()
+    $normalizedScriptAlt = $normalizedScript -replace '\\', '/'
+    $scriptFileName = (Split-Path -Leaf $ScriptPath).ToLowerInvariant()
+
+    $already = @(
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            if (-not $_.CommandLine) { return $false }
+            $cmd = $_.CommandLine.ToLowerInvariant()
+            $cmdAlt = $cmd -replace '\\', '/'
+            ($cmd -like "*$scriptFileName*") -or
+            ($cmd -like "*$normalizedScript*") -or
+            ($cmdAlt -like "*$normalizedScriptAlt*")
+        }
+    )
+
+    if ($already.Count -gt 0) {
+        Write-Host "[OK] Läuft bereits: $scriptFileName"
+        return
+    }
+
+    Write-Host "[START] $Exe"
+    Write-Host "        Args: $ScriptPath"
+    $windowStyle = if ($DebugConsole) { 'Normal' } else { 'Hidden' }
+    Start-Process `
+        -FilePath $Exe `
+        -ArgumentList @($ScriptPath) `
+        -WorkingDirectory $WorkDir `
+        -WindowStyle $windowStyle
+
+    for ($attempt = 1; $attempt -le 20; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        if (Test-LocalHttpPing -Port $Port) {
+            Write-Host "[OK] $Label erreichbar auf Port $Port"
+            return
+        }
+    }
+
+    throw "$Label wurde gestartet, ist aber nicht auf Port $Port erreichbar. Bitte Logs und server_config.json pruefen."
+}
+
+function Test-LocalHttpPing {
+    param([Parameter(Mandatory)][int]$Port)
+
+    try {
+        $request = [System.Net.WebRequest]::Create("http://127.0.0.1:$Port/ping")
+        $request.Timeout = 1000
+        $response = $request.GetResponse()
+        try { return ([int]$response.StatusCode -eq 200) }
+        finally { $response.Close() }
+    }
+    catch {
+        return $false
+    }
+}
+
 function Start-OnceWithEnvironment {
     param(
         [Parameter(Mandatory)]
@@ -409,7 +500,6 @@ function Start-OnceWithEnvironment {
 # ENVIRONMENT
 # ============================================================
 $env:CADDY_PORT  = $CaddyPort
-$env:PHP_PORT    = $PhpPort
 $env:BRIDGE_PORT = $BridgePort
 $env:PY_PORT     = $PyPort
 
@@ -418,16 +508,6 @@ $env:HOME             = $BaseDir
 $env:CADDY_DATA_DIR   = Join-Path $BaseDir 'Caddy\data'
 $env:CADDY_CONFIG_DIR = Join-Path $BaseDir 'Caddy\config'
 $env:XDG_CACHE_HOME   = Join-Path $BaseDir 'Caddy\cache'
-
-# PHP hart auf lokale Installation festnageln
-$env:PHPRC            = Split-Path $PhpIni
-$env:PHP_INI_SCAN_DIR = ''
-$env:PHP_FCGI_MAX_REQUESTS = '0'
-
-Write-Host "PHP EXE : $PhpExe"
-Write-Host "PHP INI : $PhpIni"
-Write-Host "PHPRC   : $env:PHPRC"
-Write-Host "INI_SCAN: '$env:PHP_INI_SCAN_DIR'"
 
 # Ordner sicherstellen
 New-Item -ItemType Directory -Force -Path `
@@ -475,36 +555,6 @@ Start-Once `
 Start-Sleep -Seconds 2
 
 # ============================================================
-# PHP START (mit bereinigtem PATH nur für php-cgi.exe)
-# ============================================================
-$PhpArgs = @(
-    '-c', $PhpIni,
-    '-b', "127.0.0.1:$PhpPort"
-)
-
-$PhpWorkDir = Split-Path $PhpExe
-
-$CleanPhpPath = @(
-    $PhpWorkDir,
-    "$env:SystemRoot\System32",
-    "$env:SystemRoot"
-) -join ';'
-
-Write-Host "[PHP ENV] Clean PATH = $CleanPhpPath"
-
-Start-OnceWithEnvironment `
-    -Exe $PhpExe `
-    -Args $PhpArgs `
-    -WorkDir $PhpWorkDir `
-    -EnvironmentOverrides @{
-        'PATH'             = $CleanPhpPath
-        'PHPRC'            = (Split-Path $PhpIni)
-        'PHP_INI_SCAN_DIR' = ''
-    } `
-    -EnvironmentRemove @('PHP')
-
-Start-Sleep -Seconds 1
-
 # ============================================================
 # BRIDGE + PYTHON (nur wenn nicht WEB)
 # ============================================================
@@ -520,15 +570,36 @@ if (-not $Web) {
     }
 
     if ((Test-Path -LiteralPath $PyExe) -and (Test-Path -LiteralPath $PyServer)) {
-        Start-Once `
+        Start-PythonScriptOnce `
             -Exe $PyExe `
-            -Args @($PyServer) `
-            -WorkDir (Split-Path $PyExe)
+            -ScriptPath $PyServer `
+            -WorkDir (Split-Path $PyExe) `
+            -Port $PyPort `
+            -Label 'Python-Hauptserver'
     }
     else {
         Write-Warning 'Python oder python_server.py nicht gefunden.'
         Write-Warning "PyExe: $PyExe"
         Write-Warning "PyServer: $PyServer"
+    }
+
+    # Watchdog-Helper: separater, minimaler Begleitprozess zu python_server.py.
+    # Ermöglicht den Start/Restart-Button in den Settings auch dann, wenn der
+    # Haupt-Server komplett abgestürzt ist (ein toter HTTP-Server kann sich
+    # nicht selbst aus dem Browser heraus wiederbeleben lassen). Muss daher
+    # unabhängig vom Haupt-Server gestartet werden, genau wie dieser selbst.
+    if ((Test-Path -LiteralPath $PyExe) -and (Test-Path -LiteralPath $WatchdogServer)) {
+        Start-PythonScriptOnce `
+            -Exe $PyExe `
+            -ScriptPath $WatchdogServer `
+            -WorkDir (Split-Path $PyExe) `
+            -Port $WatchdogPort `
+            -Label 'Python-Rescue-Server'
+    }
+    else {
+        Write-Warning 'Python oder watchdog_server.py nicht gefunden.'
+        Write-Warning "PyExe: $PyExe"
+        Write-Warning "WatchdogServer: $WatchdogServer"
     }
 }
 
@@ -559,9 +630,9 @@ if ($Kiosk) {
 # ============================================================
 Write-Host '=== START fertig ==='
 Write-Host "Caddy : http://127.0.0.1:$CaddyPort/"
-Write-Host "PHP   : 127.0.0.1:$PhpPort"
 Write-Host "Bridge: 127.0.0.1:$BridgePort"
 Write-Host "PyAPI : 127.0.0.1:$PyPort"
+Write-Host "Watchdog: 127.0.0.1:$WatchdogPort"
 
 if (-not $NoPause) {
     Read-Host 'Taste drücken...'

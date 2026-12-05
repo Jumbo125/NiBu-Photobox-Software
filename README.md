@@ -7,7 +7,6 @@
 
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)  
 ![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)
-![PHP](https://img.shields.io/badge/PHP-bis%20V4-777BB4?logo=php&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Caddy](https://img.shields.io/badge/Caddy-Server-1F88C0?logo=caddy&logoColor=white)
 
@@ -33,6 +32,8 @@ Browser-basierte Steuerung für eine Fotobox im Kioskbetrieb: **Startscreen**, *
 **Linux-Status:** Die Linux-Unterstützung ist bereits **größtenteils vorbereitet**, es müssen aber je nach Deployment noch einzelne Punkte angepasst werden (z. B. Pfade, Service-Start, Drucker-Listing/Integrationen).
 
 **DNP Drucker:** Die Schnittstelle/Integration für **DNP Drucker** ist bereits integriert.
+
+**PHP:** PHP wird **nicht mehr verwendet**. Die frühere PHP-API wurde vollständig entfernt/ersetzt, die Software ist seit V4 **PHP-frei**.
 
 ### Architektur (Überblick)
 ![Architektur-Skizze](config-skizze/photobox_architektur.png)
@@ -148,12 +149,12 @@ Tools/Services:
 
 Wichtige Dateien (typisch):
 
-- `config/config.json` – globale UI/Flow/Print/System/Python-Pfade
-- `config/camera_config.json` – Kamera/LiveView-Settings (ISO/Shutter/WB/FPS/Preview Mirror)
-- `config/render_config.json` – Render-Ausgabe (Fit-Mode, JPEG-Qualität, DPI, Greenwall)
-- `config/active_event_config.json` – Eventname, Speicherpfad, Print-Limit/Counter, Template-Zuweisung
-- `tools/python_portable/server_config.json` – Python-Port + AuthKey + Webroot (abhängig vom Setup)
-- `tools/camerabridge/APIServer/ApiServer_settings.json` – Bridge BindAddress/Port/MjpegPath/AuthKey + Worker-Settings (abhängig vom Setup)
+- `booth/config/config/config.json` – globale UI/Flow/Print/System/Python-Pfade
+- `booth/config/config/camera_config.json` – Kamera/LiveView-Settings (ISO/Shutter/WB/FPS/Preview Mirror)
+- `booth/config/config/render_config.json` – Render-Ausgabe (Fit-Mode, JPEG-Qualität, DPI, Greenwall)
+- `booth/config/config/active_event_config.json` – Eventname, Speicherpfad, Print-Limit/Counter, Template-Zuweisung
+- `booth/tools/python_portable/server_config.json` – Python-Port + AuthKey + Webroot (abhängig vom Setup)
+- `booth/tools/camerabridge/APIServer/ApiServer_settings.json` – Bridge BindAddress/Port/MjpegPath/AuthKey + Worker-Settings (abhängig vom Setup)
 
 ### Ports & Security
 
@@ -189,7 +190,6 @@ Best Practices:
 
 - `index.html` / UI-HTML
 - `js/` (Frontend-Logik, Capture Flow, Bridge API Client)
-- `api/` (z. B. PHP-Endpunkte: Config-Read/Write, Template-Info, Session-Snapshot, Uploads)
 - `config/` (JSON-Konfigs)
 - `tools/` (CameraBridge, Python portable, Hilfstools)
 - `templates/` (Template-Projekte, `template.xml` + Assets)
@@ -208,7 +208,6 @@ Großes Danke an diese Projekte (und deren Maintainer/Contributor):
 - Fabric.js – https://fabricjs.com/  
 - Bootstrap – https://getbootstrap.com/  
 - Caddy – https://caddyserver.com/  
-- PHP – https://www.php.net/  
 - Python – https://www.python.org/
 
 Zusätzliche Hinweise zu Third-Party-Files (u. a. `align_guidlines.js`, `centering_guidlines.js`, `crypto.js`) findest du in `THIRD_PARTY_NOTICES.md`.
@@ -241,6 +240,8 @@ Browser-based controller for a kiosk-style photo booth: **start screen**, **capt
 **Linux status:** Linux support is **mostly prepared**, but depending on your deployment you still need to adjust a few things (e.g., paths, service startup, printer listing/integrations).
 
 **DNP printers:** The interface/integration for **DNP printers** is already integrated.
+
+**PHP:** PHP is **no longer used**. The former PHP API has been fully removed/replaced — the software is **PHP-free** since V4.
 
 ### Architecture (overview)
 
@@ -357,12 +358,12 @@ Tools/Services:
 
 Common files:
 
-- `config/config.json`
-- `config/camera_config.json`
-- `config/render_config.json`
-- `config/active_event_config.json`
-- `tools/python_portable/server_config.json`
-- `tools/camerabridge/APIServer/ApiServer_settings.json`
+- `booth/config/config/config.json`
+- `booth/config/config/camera_config.json`
+- `booth/config/config/render_config.json`
+- `booth/config/config/active_event_config.json`
+- `booth/tools/python_portable/server_config.json`
+- `booth/tools/camerabridge/APIServer/ApiServer_settings.json`
 
 ### Ports & Security
 
@@ -386,7 +387,6 @@ Thanks to these projects:
 - Fabric.js – https://fabricjs.com/  
 - Bootstrap – https://getbootstrap.com/  
 - Caddy – https://caddyserver.com/  
-- PHP – https://www.php.net/  
 - Python – https://www.python.org/
 
 For additional third-party notes (incl. `align_guidlines.js`, `centering_guidlines.js`, `crypto.js`) see `THIRD_PARTY_NOTICES.md`.

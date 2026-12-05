@@ -31,6 +31,10 @@ booth/tools/python_portable/*
 browser/
 php/
 
+!booth/tools/python_portable/webapi/
+!booth/tools/python_portable/webapi/*
+booth/tools/python_portable/webapi/__pycache__/*
+
 # Externe Vendor-Libraries (Bootstrap, jQuery, Fabric.js) - nicht weitergeben
 booth/src/js/bootstrap.bundle.min.js
 booth/src/js/jquery-3.7.1.min.js
@@ -81,11 +85,15 @@ launcher/VC_redist.x64.exe
 # Edge-Kiosk-Browserprofil (lokaler State/Cache, keine Quelldatei)
 launcher/edge_kiosk_profile/
 
-# Gepackte Release-ZIPs + SHA256 (DEV/Releases-packen.ps1)
-DEV/Releases/
+# Erzeugte Release-Pakete bleiben lokal. Die README erklaert den Download ueber GitHub Releases.
+/Make_Release/Release/*
+!/Make_Release/Release/README.md
 
 
 /NibuBox_Autostart.lnk
+
+# Lokaler, interaktiver V4-Upgrade-Backup-Ordner (enthält Einstellungen/Secrets).
+/configBackup/
 
 # Watchdog-Laufzeitdaten (werden automatisch verändert)
 launcher/Watchdog_flags/last_action.txt
@@ -103,3 +111,33 @@ autologWin/Eula.txt
 
 # Dimmer EXE
 !booth/Dimmer/Dimmer.exe
+
+# Leere, aber für den Betrieb benötigte Booth-Laufzeitordner versionieren.
+# Nur .gitkeep wird eingecheckt; lokale Nutz- und Laufzeitdaten bleiben ignoriert.
+!booth/.ACTIVE_SESSION_TMP/
+booth/.ACTIVE_SESSION_TMP/*
+!booth/.ACTIVE_SESSION_TMP/.gitkeep
+!booth/activeTemplate/
+booth/activeTemplate/*
+!booth/activeTemplate/.gitkeep
+!booth/CAPTURE/
+booth/CAPTURE/*
+!booth/CAPTURE/.gitkeep
+!booth/EVENTS/
+booth/EVENTS/*
+!booth/EVENTS/.gitkeep
+!booth/logs/
+booth/logs/*
+!booth/logs/.gitkeep
+!booth/photos/
+booth/photos/*
+!booth/photos/.gitkeep
+!booth/templates/
+booth/templates/*
+!booth/templates/.gitkeep
+!booth/uploads/
+booth/uploads/*
+!booth/uploads/.gitkeep
+!booth/config/background_image/
+booth/config/background_image/*
+!booth/config/background_image/.gitkeep

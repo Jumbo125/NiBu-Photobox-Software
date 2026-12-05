@@ -108,19 +108,15 @@ function Get-EffectivePorts {
 
     $ports = [ordered]@{
         CaddyPort  = 8050
-        PhpPort    = 8051
         BridgePort = 8052
         PyPort     = 8053
     }
 
-    $caddyJsonPath = Join-Path $LauncherDir 'caddy_php_port.json'
-    $caddyJson = Read-JsonFirst -Paths @($caddyJsonPath) -Label 'caddy_php_port.json'
+    $caddyJsonPath = Join-Path $LauncherDir 'caddy_port.json'
+    $caddyJson = Read-JsonFirst -Paths @($caddyJsonPath) -Label 'caddy_port.json'
     if ($caddyJson) {
         $caddy = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('CADDY_PORT', 'caddy_port', 'caddyPort'))
         if ($null -ne $caddy) { $ports.CaddyPort = $caddy }
-
-        $php = Get-PortOrNull (Get-FirstValue -Object $caddyJson -Paths @('PHP_PORT', 'php_port', 'phpPort'))
-        if ($null -ne $php) { $ports.PhpPort = $php }
     }
 
     $apiJsonPaths = @(
@@ -167,7 +163,6 @@ function Get-EffectivePorts {
 
 $LoadedPorts = Get-EffectivePorts -LauncherDir $ScriptDir -BaseDir $BaseDir -WarnOnMismatch
 $CaddyPort   = [int]$LoadedPorts.CaddyPort
-$PhpPort     = [int]$LoadedPorts.PhpPort
 $BridgePort  = [int]$LoadedPorts.BridgePort
 $PyPort      = [int]$LoadedPorts.PyPort
 
@@ -175,7 +170,7 @@ Write-Host "=== NiBu START WEB-ONLY (PS1) ==="
 Write-Host "BaseDir: $BaseDir"
 Write-Host "Flags: NoPause=$NoPause"
 Write-Host "Debug: $Debug"
-Write-Host "Ports: Caddy=$CaddyPort PHP=$PhpPort Bridge=$BridgePort Python=$PyPort"
+Write-Host "Ports: Caddy=$CaddyPort Bridge=$BridgePort Python=$PyPort"
 
 $BackendWindowStyle = if ($Debug) { 'Normal' } else { 'Minimized' }
 Write-Host "WindowStyle: $BackendWindowStyle"
@@ -185,7 +180,7 @@ if (-not (Test-Path -LiteralPath $StopBat)) {
     throw "stop.bat nicht gefunden: $StopBat"
 }
 
-Write-Host "--- WEB-ONLY: stoppe nur Caddy + PHP ---"
+Write-Host "--- WEB-ONLY: stoppe nur Caddy ---"
 & $StopBat /web /nopause
 $stopExitCode = $LASTEXITCODE
 if ($stopExitCode -ne 0) {
@@ -194,13 +189,9 @@ if ($stopExitCode -ne 0) {
 
 $CaddyExe  = Join-Path $BaseDir 'caddy_windows_amd64.exe'
 $Caddyfile = Join-Path $BaseDir 'Caddy\Caddyfile'
-$PhpExe    = Join-Path $BaseDir 'php\php-cgi.exe'
-$PhpIni    = Join-Path $BaseDir 'php\php.ini'
 
 if (-not (Test-Path -LiteralPath $CaddyExe))   { throw "Caddy executable nicht gefunden: $CaddyExe" }
 if (-not (Test-Path -LiteralPath $Caddyfile)) { throw "Caddyfile nicht gefunden: $Caddyfile" }
-if (-not (Test-Path -LiteralPath $PhpExe))    { throw "PHP CGI executable nicht gefunden: $PhpExe" }
-if (-not (Test-Path -LiteralPath $PhpIni))    { throw "php.ini nicht gefunden: $PhpIni" }
 
 function Normalize-PathSafe {
     param(
@@ -281,7 +272,6 @@ function Start-Once {
 
 $env:HOME        = $BaseDir
 $env:CADDY_PORT  = [string]$CaddyPort
-$env:PHP_PORT    = [string]$PhpPort
 $env:BRIDGE_PORT = [string]$BridgePort
 $env:PY_PORT     = [string]$PyPort
 
@@ -303,38 +293,6 @@ Start-Once `
     -MatchName 'caddy_windows_amd64.exe' `
     -WorkDir $BaseDir `
     -WindowStyle $BackendWindowStyle
-
-Start-Sleep -Seconds 2
-
-$oldPath = $env:PATH
-$oldPhprc = $env:PHPRC
-$oldScan = $env:PHP_INI_SCAN_DIR
-
-try {
-    $cleanPhpPath = @(
-        (Split-Path $PhpExe),
-        "$env:SystemRoot\System32",
-        "$env:SystemRoot"
-    ) -join ';'
-
-    $env:PATH = $cleanPhpPath
-    $env:PHPRC = Split-Path $PhpIni
-    $env:PHP_INI_SCAN_DIR = ''
-
-    Write-Host "[PHP ENV] Clean PATH = $cleanPhpPath"
-
-    Start-Once `
-        -Exe $PhpExe `
-        -Args @('-c',$PhpIni,'-b',"127.0.0.1:$PhpPort") `
-        -MatchName 'php-cgi.exe' `
-        -WorkDir (Split-Path $PhpExe) `
-        -WindowStyle $BackendWindowStyle
-}
-finally {
-    $env:PATH = $oldPath
-    if ($null -ne $oldPhprc) { $env:PHPRC = $oldPhprc } else { Remove-Item Env:PHPRC -ErrorAction SilentlyContinue }
-    if ($null -ne $oldScan) { $env:PHP_INI_SCAN_DIR = $oldScan } else { Remove-Item Env:PHP_INI_SCAN_DIR -ErrorAction SilentlyContinue }
-}
 
 Write-Host '[WEB-ONLY] done -> exit'
 

@@ -93,14 +93,6 @@
   // ------------------------------------------------------------
   PB.API_ROUTES = PB.API_ROUTES || {};
   const DEFAULT_API_ROUTES = {
-    // Python-Service / OS-Bridge
-    python_server_restart: { windows: 'python_server_restart.php', linux: 'python_server_restart.php', mac: 'python_server_restart.php' },
-    select_folder:         { windows: 'python_server_restart.php', linux: 'python_server_restart.php', mac: 'python_server_restart.php' },
-
-    // Bridge process control (PHP)
-    bridge_API_SERVER_start: { windows: 'camerabridge_API_SERVER_start.php', linux: 'camerabridge_API_SERVER_start.php', mac: 'camerabridge_API_SERVER_start.php' },
-    bridge_API_SERVER_stop:  { windows: 'camerabridge_API_SERVER_stop.php',  linux: 'camerabridge_API_SERVER_stop.php',  mac: 'camerabridge_API_SERVER_stop.php' },
-
     // Bridge API (8052)
     bridge_status:         { windows: 'api/status',         linux: 'api/status',         mac: 'api/status' },
     bridge_ping:           { windows: 'api/ping',           linux: 'api/ping',           mac: 'api/ping' },

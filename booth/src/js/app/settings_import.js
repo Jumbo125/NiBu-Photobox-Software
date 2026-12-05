@@ -44,7 +44,7 @@
       data.append("zip", file);
 
       $.ajax({
-        url: "api/settings_import.php",
+        url: "api/settings_import",
         method: "POST",
         data,
         processData: false,

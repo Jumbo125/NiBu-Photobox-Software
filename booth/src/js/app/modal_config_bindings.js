@@ -254,8 +254,12 @@ SPDX-License-Identifier: Apache-2.0
         // Event auslösen
         $(document).trigger("pb:configLoaded", [window.PB_CONFIG, key, cfg]);
       })
-      .fail(function (xhr) {
+      .fail(function (xhr, status) {
         console.warn("configFileGet failed:", fileRel, xhr && xhr.status);
+        const detail = typeof PB.apiErrorMessage === "function"
+          ? PB.apiErrorMessage(xhr, status, "Konfiguration konnte nicht geladen werden.")
+          : "Konfiguration konnte nicht geladen werden.";
+        PB.showMsg("Konfiguration „" + fileRel + "“ konnte nicht geladen werden: " + detail, "danger");
       });
   }
 
@@ -420,8 +424,12 @@ SPDX-License-Identifier: Apache-2.0
           }
         }
       })
-      .fail(function (xhr) {
+      .fail(function (xhr, status) {
         console.warn("configFileSet failed:", fileRel, xhr && xhr.status);
+        const detail = typeof PB.apiErrorMessage === "function"
+          ? PB.apiErrorMessage(xhr, status, "Konfiguration konnte nicht gespeichert werden.")
+          : "Konfiguration konnte nicht gespeichert werden.";
+        PB.showMsg("Konfiguration „" + fileRel + "“ konnte nicht gespeichert werden: " + detail, "danger");
       })
       .always(function () {
         // Button nur im Single-Mode wieder aktivieren
@@ -525,9 +533,12 @@ SPDX-License-Identifier: Apache-2.0
                   bootstrap.Modal.getOrCreateInstance(modalEl).hide();
                 }
               })
-              .fail(function () {
+              .fail(function (xhr, status) {
                 // mindestens ein Save ist fehlgeschlagen
                 if (typeof showMsg === "function") {
+                  const detail = typeof PB.apiErrorMessage === "function"
+                    ? PB.apiErrorMessage(xhr, status, "")
+                    : "";
                   const msg =
                     typeof pbT === "function"
                       ? pbT(
@@ -536,7 +547,7 @@ SPDX-License-Identifier: Apache-2.0
                         )
                       : "At least one configuration could not be saved. Note: If a JSON file is corrupt/invalid, it may have been backed up (see error message).";
 
-                  showMsg(msg, "danger");
+                  showMsg(detail ? msg + " " + detail : msg, "danger");
                 }
               })
               .always(function () {
@@ -574,17 +585,7 @@ SPDX-License-Identifier: Apache-2.0
               })
               .fail(function () {
                 btnEl.disabled = false;
-                if (typeof showMsg === "function") {
-                  const msg =
-                    typeof pbT === "function"
-                      ? pbT(
-                          "active_event.upload.err.failed",
-                          "Active event template upload failed.",
-                        )
-                      : "Active event template upload failed.";
-
-                  showMsg(msg, "danger");
-                }
+                // PB.uploadActiveEventTemplateZip zeigt die konkrete API-Fehlermeldung an.
               });
 
             return;

@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 
-rem Always run Git commands in the project folder, even when this file is double-clicked.
+rem Git-Befehle immer im Projektordner ausfuehren, auch beim Doppelklick.
 pushd "%~dp0.."
 
 :menu
@@ -15,7 +15,7 @@ echo Aktueller Branch:
 git branch --show-current
 echo.
 echo  0. Remote-Informationen aktualisieren (git fetch origin)
-echo  1. Lokalen Stand mit origin/main vergleichen
+echo  1. Lokalen Stand mit dem passenden Remote-Branch vergleichen
 echo  2. Aenderungen vom Remote holen (git pull)
 echo.
 set "auswahl="

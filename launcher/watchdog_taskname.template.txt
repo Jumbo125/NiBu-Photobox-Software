@@ -1,1 +1,1 @@
-NiBu Photobooth Watchdog - V3_with_php
+NiBuPhotoboothWatchdog
