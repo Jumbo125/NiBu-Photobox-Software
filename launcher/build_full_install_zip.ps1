@@ -70,6 +70,19 @@ $DateStr = Get-Date -Format 'dd_MM_yyyy'
 $ZipName = '{0}_v{1}_{2}.zip' -f $Package.packageName, $Version, $DateStr
 $ZipPath = Join-Path $OutDir $ZipName
 
+Write-Host 'Baue CameraBridgeCli...' -ForegroundColor Yellow
+$CliProjectDir = Join-Path $BaseDir 'DEV\CameraBridgeCli'
+$CliPublishDir = Join-Path $CliProjectDir 'bin\Release\net8.0\win-x64\publish'
+& dotnet publish $CliProjectDir -c Release -r win-x64 --self-contained false -o $CliPublishDir
+if ($LASTEXITCODE -ne 0) {
+    throw 'dotnet publish fuer CameraBridgeCli ist fehlgeschlagen.'
+}
+$CliTargetDir = Join-Path $BaseDir 'booth\tools\camerabridge\Cli'
+if (-not (Test-Path -LiteralPath $CliTargetDir)) {
+    New-Item -ItemType Directory -Path $CliTargetDir -Force | Out-Null
+}
+Copy-Item -LiteralPath (Join-Path $CliPublishDir 'CameraBridgeCli.exe') -Destination $CliTargetDir -Force
+
 # Vor dem Kopieren pruefen, ob alle fuer eine Neuinstallation benoetigten
 # Originaldateien vorhanden sind. So entsteht nie unbemerkt ein halbfertiges ZIP.
 $MissingSourcePaths = @(
