@@ -27,6 +27,8 @@
 
 Browser-basierte Steuerung für eine Fotobox im Kioskbetrieb: **Startscreen**, **Capture-Flow**, **Template-Editor**, **CameraBridge** (LiveView/Capture) und **Python Tool-Server** (Render/Print/Service-Control).
 
+**Hinweis (ab V4):** Ab Version 4 wird **kein PHP mehr verwendet**. Sämtliche Backend-Funktionalität (inkl. Config-Read/Write, Template-Info, Session-Snapshot, Uploads) läuft über den bereits seit Projektbeginn vorhandenen **Python Tool-Server**, der zuvor nur für das Bild-Rendering zuständig war.
+
 **Linux-Status:** Die Linux-Unterstützung ist bereits **größtenteils vorbereitet**, es müssen aber je nach Deployment noch einzelne Punkte angepasst werden (z. B. Pfade, Service-Start, Drucker-Listing/Integrationen).
 
 **DNP Drucker:** Die Schnittstelle/Integration für **DNP Drucker** ist bereits integriert.
@@ -234,6 +236,8 @@ https://www.nelsonpires.com/software/dimmer
 
 
 Browser-based controller for a kiosk-style photo booth: **start screen**, **capture flow**, **template editor**, **CameraBridge** (live view/capture) and a **Python tool server** (render/print/service control).
+
+**Note (as of V4):** As of version 4, **PHP is no longer used**. All backend functionality (incl. config read/write, template info, session snapshot, uploads) now runs through the **Python tool server** that has been part of the project since the beginning and was previously only used for image rendering.
 
 **Linux status:** Linux support is **mostly prepared**, but depending on your deployment you still need to adjust a few things (e.g., paths, service startup, printer listing/integrations).
 
