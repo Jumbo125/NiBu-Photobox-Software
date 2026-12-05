@@ -10,9 +10,6 @@
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Caddy](https://img.shields.io/badge/Caddy-Server-1F88C0?logo=caddy&logoColor=white)
 
-> **Hinweis / Note (V4):** Ab V4 wird **kein PHP mehr verwendet** – das Backend läuft vollständig über den bereits seit Projektbeginn vorhandenen **Python-Server**, der zuvor nur für das Bild-Rendering zuständig war.  
-> As of V4, **PHP is no longer used** – the backend runs entirely on the **Python server** that has existed since the start of the project and was previously only used for image rendering.
-
 ---
 
 <a id="de"></a>
