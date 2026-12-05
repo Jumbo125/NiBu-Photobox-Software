@@ -5,7 +5,7 @@
 
 # Photobooth Control (Kiosk UI) · CameraBridge · Python Renderer
 
-![Python](https://camo.githubusercontent.com/e14a118e41ec77a1d51020fe2687bc9a24f81af4a389739afb876306ee7a64c6/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f507974686f6e2d332e782d626c75653f6c6f676f3d707974686f6e)  
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)  
 ![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-bis%20V4-777BB4?logo=php&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
