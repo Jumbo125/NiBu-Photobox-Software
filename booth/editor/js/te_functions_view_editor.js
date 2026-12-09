@@ -215,7 +215,9 @@ window.TE = window.TE || {};
 
     const c = new fabric.Canvas('editorCanvas', {
       preserveObjectStacking: true,
-      selection: true
+      selection: true,
+      perPixelTargetFind: true,
+      targetFindTolerance: 2
     });
     TE.state.canvas = c;
 
@@ -226,6 +228,7 @@ window.TE = window.TE || {};
     fabric.Object.prototype.transparentCorners = false;
     fabric.Object.prototype.cornerStyle = 'circle';
     fabric.Object.prototype.cornerSize = 10;
+    fabric.Object.prototype.perPixelTargetFind = true;
 
     c.on('selection:cleared', () => TE.setSelected(null));
     c.on('selection:created', (e) => TE.setSelected(e.selected && e.selected[0]));
