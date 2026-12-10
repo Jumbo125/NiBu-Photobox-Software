@@ -1,0 +1,132 @@
+<!doctype html>
+<!--
+  Schlanker Decimen-Einbettungs-Sender fuer die Photobooth.
+  Er liest die lokale JPG-Datei ueber die bereits vorhandene lokale Python-API
+  und zeigt ausschliesslich den animierten QR-Stream. Der eingebettete
+  sender-minimal.html enthaelt nur Protokoll, Fountain-Encoder und QR-Renderer.
+
+  Aufruf:
+    receiver.html?path=C%3A%5CFotos%5Cbild.jpg
+  oder:
+    receiver.html?src=/pyapi/photos/file?rel=bild.jpg%26base_path=C%3A%5CFotos
+
+  Alternativ kann der Elternkontext senden:
+    iframe.contentWindow.postMessage({type: 'decimen:set-image', path: 'C:\\Fotos\\bild.jpg'}, location.origin)
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Foto uebertragen</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body, iframe { width: 100%; height: 100%; margin: 0; border: 0; }
+      body { background: #000; overflow: hidden; }
+      iframe { display: block; background: #000; }
+      #error {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        color: #fff;
+        background: #000;
+        font: 600 1.1rem/1.45 system-ui, sans-serif;
+        text-align: center;
+      }
+      #error.show { display: flex; }
+    </style>
+  </head>
+  <body>
+    <iframe id="sender" src="sender-minimal.html" title="Animierter QR-Code"></iframe>
+    <div id="error" role="alert"></div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const frame = document.getElementById("sender");
+        const errorBox = document.getElementById("error");
+        let senderReady = false;
+        let pending = null;
+
+        function showError(message) {
+          frame.style.display = "none";
+          errorBox.textContent = message;
+          errorBox.classList.add("show");
+        }
+
+        function hideError() {
+          errorBox.classList.remove("show");
+          errorBox.textContent = "";
+          frame.style.display = "block";
+        }
+
+        function sourceFromLocalPath(path) {
+          const normalized = String(path || "").trim().replaceAll("/", "\\");
+          const match = /^([A-Za-z]:\\.*)\\([^\\]+)$/.exec(normalized);
+          if (!match) throw new Error("Es wird ein absoluter Windows-Pfad zu einer JPG-Datei erwartet.");
+
+          const folder = match[1];
+          const fileName = match[2];
+          return "/pyapi/photos/file?rel=" + encodeURIComponent(fileName) +
+            "&base_path=" + encodeURIComponent(folder);
+        }
+
+        async function loadImage(request) {
+          if (!senderReady) {
+            pending = request;
+            return;
+          }
+
+          hideError();
+          const url = request.src || sourceFromLocalPath(request.path);
+          const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+          if (!response.ok) throw new Error("Bild konnte nicht geladen werden (HTTP " + response.status + ").");
+
+          const blob = await response.blob();
+          const buffer = await blob.arrayBuffer();
+          const name = request.name || new URL(url, location.href).searchParams.get("rel") || "foto.jpg";
+          frame.contentWindow.postMessage({
+            type: "decimen:set-file",
+            name,
+            mime: blob.type || "image/jpeg",
+            buffer,
+          }, location.origin, [buffer]);
+        }
+
+        frame.addEventListener("load", () => {
+          try {
+            senderReady = true;
+            if (pending) {
+              const request = pending;
+              pending = null;
+              loadImage(request).catch((error) => showError(error.message || String(error)));
+            }
+          } catch (error) {
+            showError(error.message || String(error));
+          }
+        });
+
+        const params = new URLSearchParams(location.search);
+        const initialPath = params.get("path");
+        const initialSrc = params.get("src");
+        if (initialPath || initialSrc) pending = { path: initialPath, src: initialSrc, name: params.get("name") };
+
+        window.addEventListener("message", (event) => {
+          if (event.origin !== location.origin) return;
+          const data = event.data;
+          if (!data) return;
+          if (data.type === "decimen:error") {
+            showError(data.message || "Der QR-Code konnte nicht erzeugt werden.");
+            return;
+          }
+          if (data.type !== "decimen:set-image") return;
+          loadImage({ path: data.path, src: data.src, name: data.name })
+            .catch((error) => showError(error.message || String(error)));
+        });
+      })();
+    </script>
+  </body>
+</html>

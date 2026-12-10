@@ -594,6 +594,8 @@
   "overlay.settings.capture.text_hold_still_help": "Du kannst Variablen verwenden: {slot} (aktuelles Foto) und {target} (Anzahl Fotos). Beispiel: \"Foto {slot}/{target} – bitte stillhalten…\"",
   "overlay.settings.capture.text_printing": "Drucken",
   "overlay.settings.capture.text_done": "Fertig",
+  "overlay.settings.capture.show_qr_code_for_image_download": "QR-Code für Bild-Download anzeigen",
+  "overlay.settings.capture.show_qr_code_for_image_download_help": "Zeigt einen QR-Code an, über den Gäste ihre Bilder herunterladen können.",
   "overlay.settings.capture.show_finish_image": "Finales Bild nach der Aufnahme anzeigen",
   "overlay.settings.capture.show_finish_image_help": "Zeigt dem Nutzer das finale Bild, nachdem der Aufnahmeablauf abgeschlossen ist.",
   "overlay.settings.capture.show_finish_image_seconds": "Anzeigedauer des finalen Bildes (Sekunden)",

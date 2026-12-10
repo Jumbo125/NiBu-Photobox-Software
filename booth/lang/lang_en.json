@@ -593,6 +593,8 @@
   "overlay.settings.capture.text_hold_still_help": "You can use variables: {slot} (current photo number) and {target} (total photos). Example: \"Photo {slot}/{target} – hold still…\"",
   "overlay.settings.capture.text_printing": "Printing",
   "overlay.settings.capture.text_done": "Done",
+  "overlay.settings.capture.show_qr_code_for_image_download": "Show QR code for image download",
+  "overlay.settings.capture.show_qr_code_for_image_download_help": "Show a QR code that lets guests download their images.",
   "overlay.settings.capture.show_finish_image": "Show final image after capture flow",
   "overlay.settings.capture.show_finish_image_help": "Display the final image to the user after the capture flow completes.",
   "overlay.settings.capture.show_finish_image_seconds": "Final image display duration (seconds)",
