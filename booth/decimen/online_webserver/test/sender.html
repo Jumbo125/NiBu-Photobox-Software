@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+  Test-Sender fuer den Decimen-Transfer.
+  Entspricht der Photobooth-Einbettung (../../sender-iframe.html), laedt aber
+  statt eines Fotobox-Fotos die lokale Testdatei aus testfoto/.
+  sender-minimal.html bleibt unveraendert (Protokoll, Fountain-Encoder, QR-Renderer).
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Foto uebertragen (Test)</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body, iframe { width: 100%; height: 100%; margin: 0; border: 0; }
+      body { background: #000; overflow: hidden; }
+      iframe { display: block; background: #000; }
+      #error {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        color: #fff;
+        background: #000;
+        font: 600 1.1rem/1.45 system-ui, sans-serif;
+        text-align: center;
+      }
+      #error.show { display: flex; }
+    </style>
+  </head>
+  <body>
+    <iframe id="sender" src="sender-minimal.html" title="Animierter QR-Code"></iframe>
+    <div id="error" role="alert"></div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const frame = document.getElementById("sender");
+        const errorBox = document.getElementById("error");
+        const requestedFps = Number(new URLSearchParams(location.search).get("fps"));
+        const minFrameIntervalMs = Number.isFinite(requestedFps) && requestedFps > 0
+          ? Math.ceil(1000 / Math.min(Math.max(requestedFps, 1), 30))
+          : 0;
+        let senderReady = false;
+        let pending = { src: "testfoto/testfoto.webp", name: "testfoto.webp" };
+
+        function applyFrameRateLimit() {
+          if (!minFrameIntervalMs) return;
+          const senderWindow = frame.contentWindow;
+          if (!senderWindow || senderWindow.__decimenFrameRateLimited) return;
+
+          const nativeSetTimeout = senderWindow.setTimeout.bind(senderWindow);
+          senderWindow.setTimeout = function (callback, delay, ...args) {
+            const requestedDelay = Number(delay);
+            const effectiveDelay = Math.max(
+              Number.isFinite(requestedDelay) ? requestedDelay : 0,
+              minFrameIntervalMs,
+            );
+            return nativeSetTimeout(callback, effectiveDelay, ...args);
+          };
+          senderWindow.__decimenFrameRateLimited = true;
+        }
+
+        function showError(message) {
+          frame.style.display = "none";
+          errorBox.textContent = message;
+          errorBox.classList.add("show");
+        }
+
+        function hideError() {
+          errorBox.classList.remove("show");
+          errorBox.textContent = "";
+          frame.style.display = "block";
+        }
+
+        async function loadImage(request) {
+          if (!senderReady) {
+            pending = request;
+            return;
+          }
+
+          hideError();
+          const url = request.src;
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) throw new Error("Testfoto konnte nicht geladen werden (HTTP " + response.status + "). Bitte testfoto.webp unter testfoto/ ablegen.");
+
+          const blob = await response.blob();
+          const buffer = await blob.arrayBuffer();
+          const name = request.name || "testfoto.webp";
+          frame.contentWindow.postMessage({
+            type: "decimen:set-file",
+            name,
+            mime: blob.type || "image/jpeg",
+            buffer,
+          }, location.origin, [buffer]);
+        }
+
+        frame.addEventListener("load", () => {
+          try {
+            applyFrameRateLimit();
+            senderReady = true;
+            if (pending) {
+              const request = pending;
+              pending = null;
+              loadImage(request).catch((error) => showError(error.message || String(error)));
+            }
+          } catch (error) {
+            showError(error.message || String(error));
+          }
+        });
+
+        window.addEventListener("message", (event) => {
+          if (event.origin !== location.origin) return;
+          const data = event.data;
+          if (!data) return;
+          if (data.type === "decimen:error") {
+            showError(data.message || "Der QR-Code konnte nicht erzeugt werden.");
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

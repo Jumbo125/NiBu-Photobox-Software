@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+  Testseite fuer den Decimen-Transfer, aequivalent zum Fotobox-Einbau
+  (booth/src/js/app/decimen_qr.js + booth/index.html, #decimen_download_modal).
+  Zeigt den statischen QR-Code zu dieser Seite (zum schnellen Oeffnen am Handy)
+  und zwei Buttons: "QR-Code anzeigen" (Sender, fuer den PC/Beamer) und
+  "Bild per QR-Code downloaden" (Empfaenger, fuer das Handy nach dem Scannen).
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Decimen Test</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; min-height: 100%; margin: 0; }
+      body {
+        min-height: 100dvh;
+        background: #111;
+        color: #fff;
+        font-family: Arial, Helvetica, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding: 24px;
+        text-align: center;
+      }
+      h1 {
+        font-size: 1.3rem;
+        margin: 0;
+      }
+      .qr-label {
+        font-size: .9rem;
+        opacity: .8;
+        margin-bottom: 10px;
+      }
+      .qr-box,
+      .qr-placeholder {
+        width: min(50vw, 260px);
+        height: min(50vw, 260px);
+        max-width: 260px;
+        max-height: 260px;
+        border: 0;
+        border-radius: 8px;
+        object-fit: contain;
+        background: #000;
+      }
+      .qr-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: .8rem;
+      }
+      .d-none {
+        display: none !important;
+      }
+      .actions {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .btn {
+        display: inline-block;
+        padding: 16px 22px;
+        border-radius: 10px;
+        background: #6a1a32;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 1.05rem;
+        min-width: 220px;
+        box-shadow: 0 5px 13px #0006;
+      }
+      .btn:active {
+        background: #491021;
+      }
+      .btn small {
+        display: block;
+        font-weight: 400;
+        font-size: .8rem;
+        opacity: .85;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="qr-label">QR-Code scannen, um diese Seite am Handy zu öffnen</div>
+      <img id="page_qr" class="qr-box d-none" alt="QR-Code zu dieser Seite">
+      <div id="page_qr_placeholder" class="qr-placeholder">Seiten-QR nicht gefunden</div>
+    </div>
+
+    <h1>Was möchtest du tun?</h1>
+    <div class="actions">
+      <a class="btn" href="sender-view.html">
+        QR-Code anzeigen
+        <small>Am PC / Beamer – zum Scannen mit dem Handy</small>
+      </a>
+      <a class="btn" href="receiver.html">
+        Bild per QR-Code downloaden
+        <small>Am Handy – nach dem Scannen</small>
+      </a>
+    </div>
+
+    <script>
+      (() => {
+        const img = document.getElementById("page_qr");
+        const placeholder = document.getElementById("page_qr_placeholder");
+        img.addEventListener("load", () => {
+          img.classList.remove("d-none");
+          placeholder.classList.add("d-none");
+        });
+        img.addEventListener("error", () => {
+          img.classList.add("d-none");
+          placeholder.classList.remove("d-none");
+        });
+        img.src = "webserver_reciever.png?_=" + Date.now();
+      })();
+    </script>
+  </body>
+</html>
