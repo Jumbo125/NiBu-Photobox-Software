@@ -46,6 +46,20 @@
     }
   }
 
+  async function waitForConfigLoad() {
+    if (PB._configsLoaded === true) return true;
+
+    if (!PB._configsLoadStarted && typeof PB.loadAllConfigs === 'function') {
+      await PB.loadAllConfigs({ silent: true });
+      return PB._configsLoaded === true;
+    }
+
+    await new Promise((resolve) => {
+      $(document).one('pb:allConfigsLoaded.pbCaptureWait', resolve);
+    });
+    return PB._configsLoaded === true;
+  }
+
   /**
    * Registriert den Click-Handler für den Serienstart.
    *
@@ -83,7 +97,12 @@
 
         try {
           // Falls globale Config nicht vorhanden oder unvollständig → neu laden
-          if (!window.PB_CONFIG || !PB_CONFIG.activeEvent || !PB_CONFIG.camera.camera_settings || !PB_CONFIG.general) {
+          if (PB._configsLoaded !== true) {
+            const ready = await waitForConfigLoad();
+            if (!ready) return;
+          }
+
+          if (!window.PB_CONFIG || !PB_CONFIG.activeEvent || !PB_CONFIG.camera || !PB_CONFIG.camera.camera_settings || !PB_CONFIG.general) {
             console.warn('[capture] PB_CONFIG missing or incomplete → reloading');
             await PB.loadAllConfigs({ silent: true });
           }
@@ -210,4 +229,11 @@
         }
       });
   };
+
+  // Der Startbereich muss auch dann reagieren, wenn das asynchrone
+  // Config-Bootstrap noch läuft oder gerade erneut versucht wird. Der
+  // Click-Handler prüft bzw. lädt die Konfiguration selbst vor dem Start.
+  $(function () {
+    PB.initCaptureBindings?.();
+  });
 })(jQuery);

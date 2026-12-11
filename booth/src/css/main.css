@@ -825,6 +825,24 @@ width: 10vw;
   margin-bottom: 5px;
 }
 
+.pb-decimen-step-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 2.5rem;
+  margin-bottom: .6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pb-decimen-step-heading .bi {
+  color: #50d890;
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
 #Capture_finish_with_img .pb-decimen-static-qr,
 .pb-decimen-placeholder,
 .pb-decimen-animated-qr {
@@ -855,12 +873,106 @@ width: 10vw;
   background: #000;
 }
 
+/* Der eigentliche Transfer erhält ein eigenes Modal. So kann der bewegte,
+   datenreiche QR-Code groß genug dargestellt werden, ohne die Abschlussseite
+   mit Bildvorschau zu verdrängen. */
+#decimen_download_modal {
+  z-index: 50030;
+}
+
+#decimen_download_modal .pb-decimen-modal-dialog {
+  width: calc(100vw - 32px);
+  max-width: 1500px;
+  margin: 16px auto;
+}
+
+#decimen_download_modal .modal-content {
+  border-color: #555;
+}
+
+#decimen_download_modal .pb-decimen-codes {
+  align-items: center;
+}
+
+#decimen_download_modal .pb-decimen-static-qr,
+#decimen_download_modal .pb-decimen-placeholder {
+  width: min(18vw, 260px);
+  height: min(18vw, 260px);
+  max-width: 260px;
+  max-height: 260px;
+  border: 0;
+}
+
+#decimen_download_modal .pb-decimen-static-qr {
+  background: #fff;
+  box-shadow: none;
+  object-fit: contain;
+}
+
+#decimen_download_modal .pb-decimen-animated-qr {
+  width: min(60vw, 70vh);
+  height: min(60vw, 70vh);
+  max-width: none;
+  max-height: none;
+}
+
+/* Der animierte Code trägt ein komplettes JPEG in einzelnen QR-Paketen.
+   Er braucht deshalb deutlich mehr Module als ein normaler URL-QR-Code.
+   Bei 170 px war ein Modul oft kleiner als ein Bildschirm-Pixel und damit
+   für die Handy-Kamera nicht zuverlässig lesbar. */
+#Capture_finish_with_img.pb-decimen-active .pb-finish-img-box {
+  gap: 16px;
+  padding: 16px;
+}
+
+#Capture_finish_with_img.pb-decimen-active .pb-finish-img-left {
+  flex: 0 1 38vw;
+}
+
+#Capture_finish_with_img.pb-decimen-active .pb-finish-img-right {
+  min-width: 0;
+}
+
+#Capture_finish_with_img.pb-decimen-active .pb-decimen-codes {
+  align-items: center;
+}
+
+#Capture_finish_with_img.pb-decimen-active .pb-decimen-static-qr,
+#Capture_finish_with_img.pb-decimen-active .pb-decimen-placeholder {
+  width: min(12vw, 190px);
+  height: min(12vw, 190px);
+  max-width: 190px;
+  max-height: 190px;
+}
+
+#Capture_finish_with_img.pb-decimen-active .pb-decimen-animated-qr {
+  width: min(42vw, 65vh);
+  height: min(42vw, 65vh);
+  max-width: none;
+  max-height: none;
+}
+
 @media (max-width: 900px) {
   .pb-decimen-static-qr,
   .pb-decimen-placeholder,
   .pb-decimen-animated-qr {
     width: 130px;
     height: 130px;
+  }
+
+  #Capture_finish_with_img.pb-decimen-active .pb-finish-img-left {
+    display: none;
+  }
+
+  #Capture_finish_with_img.pb-decimen-active .pb-decimen-static-qr,
+  #Capture_finish_with_img.pb-decimen-active .pb-decimen-placeholder {
+    width: 120px;
+    height: 120px;
+  }
+
+  #Capture_finish_with_img.pb-decimen-active .pb-decimen-animated-qr {
+    width: min(60vw, 60vh);
+    height: min(60vw, 60vh);
   }
 }
 

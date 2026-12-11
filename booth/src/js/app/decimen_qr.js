@@ -23,6 +23,10 @@
     return $("#decimen_download_area");
   }
 
+  function $modal() {
+    return $("#decimen_download_modal");
+  }
+
   function setStatus(message, isError) {
     const $status = $("#decimen_download_status");
     $status.text(message || "").toggleClass("text-warning", !!isError);
@@ -68,7 +72,60 @@
     };
 
     iframe.onload = send;
-    iframe.src = SENDER_URL + "?_=" + Date.now();
+    // Die große Modalansicht hält die QR-Module gut lesbar. 20 Bilder/s
+    // sind auf Handykameras robuster als eine noch schnellere Animation.
+    iframe.src = SENDER_URL + "?fps=20&_=" + Date.now();
+  }
+
+  function stopSender() {
+    const iframe = document.getElementById("decimen_animated_qr");
+    if (!iframe) return;
+    iframe.onload = null;
+    iframe.src = "about:blank";
+  }
+
+  function openModal() {
+    const modal = $modal();
+    if (!modal.length) return;
+
+    if (window.bootstrap?.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(modal[0]).show();
+    } else {
+      modal.modal("show");
+    }
+  }
+
+  function closeModal() {
+    const modal = $modal();
+    if (!modal.length) return;
+
+    if (window.bootstrap?.Modal) {
+      window.bootstrap.Modal.getInstance(modal[0])?.hide();
+    } else {
+      modal.modal("hide");
+    }
+  }
+
+  function bindModal() {
+    const modal = $modal();
+    if (!modal.length) return;
+
+    modal
+      .off("shown.bs.modal.pbDecimen hidden.bs.modal.pbDecimen")
+      .on("shown.bs.modal.pbDecimen", function () {
+        resetReceiverQr();
+        if (!prepared) {
+          setStatus(t("capture.finish.decimen.error", "The animated QR code could not be prepared."), true);
+          return;
+        }
+
+        setStatus(t("capture.finish.decimen.preparing", "Preparing QR code…"), false);
+        startSender(prepared);
+        setStatus("", false);
+      })
+      .on("hidden.bs.modal.pbDecimen", function () {
+        stopSender();
+      });
   }
 
   PB.decimenQr = PB.decimenQr || {
@@ -98,28 +155,19 @@
       if (!area.length) return;
 
       area.removeClass("d-none");
-      resetReceiverQr();
-
-      if (!prepared) {
-        setStatus(t("capture.finish.decimen.error", "The animated QR code could not be prepared."), true);
-        return;
-      }
-
-      setStatus(t("capture.finish.decimen.preparing", "Preparing QR code…"), false);
-      startSender(prepared);
-      setStatus("", false);
+      bindModal();
+      $("#decimen_open_modal")
+        .off("click.pbDecimen")
+        .on("click.pbDecimen", openModal);
     },
 
     clear() {
       prepared = null;
       $area().addClass("d-none");
+      $("#decimen_open_modal").off("click.pbDecimen");
       setStatus("", false);
-
-      const iframe = document.getElementById("decimen_animated_qr");
-      if (iframe) {
-        iframe.onload = null;
-        iframe.src = "about:blank";
-      }
+      closeModal();
+      stopSender();
     },
   };
 })(jQuery);

@@ -48,8 +48,33 @@
 
         const frame = document.getElementById("sender");
         const errorBox = document.getElementById("error");
+        const requestedFps = Number(new URLSearchParams(location.search).get("fps"));
+        const minFrameIntervalMs = Number.isFinite(requestedFps) && requestedFps > 0
+          ? Math.ceil(1000 / Math.min(Math.max(requestedFps, 1), 30))
+          : 0;
         let senderReady = false;
         let pending = null;
+
+        // sender-minimal.html zeichnet standardmäßig mit 30 Bildern/s. Für
+        // die Photobooth kann der Elternkontext über ?fps=... eine ruhigere
+        // Rate wünschen. So bleibt der vorhandene Encoder unverändert und
+        // nur sein Timer wird im eingebetteten Kontext begrenzt.
+        function applyFrameRateLimit() {
+          if (!minFrameIntervalMs) return;
+          const senderWindow = frame.contentWindow;
+          if (!senderWindow || senderWindow.__decimenFrameRateLimited) return;
+
+          const nativeSetTimeout = senderWindow.setTimeout.bind(senderWindow);
+          senderWindow.setTimeout = function (callback, delay, ...args) {
+            const requestedDelay = Number(delay);
+            const effectiveDelay = Math.max(
+              Number.isFinite(requestedDelay) ? requestedDelay : 0,
+              minFrameIntervalMs,
+            );
+            return nativeSetTimeout(callback, effectiveDelay, ...args);
+          };
+          senderWindow.__decimenFrameRateLimited = true;
+        }
 
         function showError(message) {
           frame.style.display = "none";
@@ -98,6 +123,7 @@
 
         frame.addEventListener("load", () => {
           try {
+            applyFrameRateLimit();
             senderReady = true;
             if (pending) {
               const request = pending;

@@ -32,6 +32,12 @@ from xml.dom import minidom
 from . import config_io
 
 try:
+    from PIL import Image, ImageOps
+except Exception:
+    Image = None
+    ImageOps = None
+
+try:
     from render_core import get_booth_root
 except Exception:
     def get_booth_root() -> Path:
@@ -51,6 +57,7 @@ _ASSET_EXTS = {"png", "jpg", "jpeg", "webp"}
 # direkt im Event-Unterordner "finals" liegen.
 _DECIMEN_IMAGE_TOKENS: Dict[str, Tuple[Path, float]] = {}
 _DECIMEN_IMAGE_TOKEN_TTL_SECONDS = 20 * 60
+_DECIMEN_WEBP_QUALITY = 82
 
 # Only settings that are exposed by the settings dialogs are transferable.
 # Keep this list in one place: it is used by both settings export and import.
@@ -448,8 +455,35 @@ def _cleanup_decimen_image_tokens(now: Optional[float] = None) -> None:
             _DECIMEN_IMAGE_TOKENS.pop(token, None)
 
 
+def _create_decimen_transfer_webp(source_path: Path) -> Path:
+    """Create the one reusable, smaller WebP file for QR transfer."""
+    if Image is None or ImageOps is None:
+        raise RuntimeError("webp_encoder_unavailable")
+
+    target_dir = get_booth_root() / "decimen" / "tmp"
+    target_path = target_dir / "upload.webp"
+    temporary_path = target_dir / "upload.tmp.webp"
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        with Image.open(source_path) as source_image:
+            image = ImageOps.exif_transpose(source_image).convert("RGB")
+            image.save(
+                temporary_path,
+                format="WEBP",
+                quality=_DECIMEN_WEBP_QUALITY,
+                method=4,
+            )
+        # replace() prevents the Decimen sender from ever seeing a half-written file.
+        temporary_path.replace(target_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+    return target_path
+
+
 def decimen_prepare_image(handler, qs: Dict[str, Any], body: Dict[str, Any]) -> None:
-    """Authorize one final JPEG temporarily for the local Decimen sender."""
+    """Convert one final JPEG to transfer-WebP and authorize it for Decimen."""
     if not isinstance(body, dict):
         return handler._send_json(400, {"ok": False, "error": "invalid_json"})
 
@@ -470,16 +504,25 @@ def decimen_prepare_image(handler, qs: Dict[str, Any], body: Dict[str, Any]) -> 
     if image_path.parent.name.lower() != "finals":
         return handler._send_json(403, {"ok": False, "error": "image_not_in_finals"})
 
+    try:
+        transfer_path = _create_decimen_transfer_webp(image_path)
+    except Exception as exc:
+        return handler._send_json(500, {
+            "ok": False,
+            "error": "webp_conversion_failed",
+            "detail": str(exc),
+        })
+
     _cleanup_decimen_image_tokens()
     token = secrets.token_urlsafe(24)
     _DECIMEN_IMAGE_TOKENS[token] = (
-        image_path,
+        transfer_path,
         time.time() + _DECIMEN_IMAGE_TOKEN_TTL_SECONDS,
     )
 
     return handler._send_json(200, {
         "ok": True,
-        "name": image_path.name,
+        "name": transfer_path.name,
         "src": f"/api/decimen/image?token={token}",
         "expires_in_seconds": _DECIMEN_IMAGE_TOKEN_TTL_SECONDS,
     })

@@ -126,5 +126,84 @@
         <a href="https://github.com/bashalarmistalt/decimen-optical-transfer/releases">Releases</a>
       </nav>
     </footer>
+    <script>
+      /*
+       * Der Empfänger fordert im Original bei unterstützten Kameras
+       * focusMode "continuous" an. Ein einzelner Fokusdurchlauf ist bei einem
+       * ruhenden Handy vor dem QR-Bild stabiler und verhindert Fokus-Pumpen.
+       * Nicht unterstützte Kameras behalten unverändert ihr Standardverhalten.
+       */
+      (() => {
+        "use strict";
+        const original = window.MediaStreamTrack?.prototype?.applyConstraints;
+        if (typeof original !== "function") return;
+
+        function lockFocusAtCurrentDistance(track) {
+          try {
+            const capabilities = track.getCapabilities?.() || {};
+            const focusModes = capabilities.focusMode;
+            const focusDistance = track.getSettings?.().focusDistance;
+            if (!Array.isArray(focusModes) || !focusModes.includes("manual") ||
+                !capabilities.focusDistance || typeof focusDistance !== "number") return;
+            original.call(track, {
+              advanced: [{ focusMode: "manual", focusDistance }],
+            }).catch(() => {});
+          } catch (_) {}
+        }
+
+        window.MediaStreamTrack.prototype.applyConstraints = function (constraints) {
+          try {
+            const focusModes = this.getCapabilities?.().focusMode;
+            const advanced = Array.isArray(constraints?.advanced) ? constraints.advanced : null;
+            if (!Array.isArray(focusModes) || !focusModes.includes("single-shot") || !advanced) {
+              return original.call(this, constraints);
+            }
+
+            let changed = false;
+            const nextAdvanced = advanced.map((item) => {
+              if (item?.focusMode !== "continuous") return item;
+              changed = true;
+              return Object.assign({}, item, { focusMode: "single-shot" });
+            });
+            const result = original.call(
+              this,
+              changed ? Object.assign({}, constraints, { advanced: nextAdvanced }) : constraints,
+            );
+            if (changed) {
+              Promise.resolve(result).then(() => {
+                // Give the requested one-shot autofocus sweep time to finish.
+                window.setTimeout(() => lockFocusAtCurrentDistance(this), 500);
+              });
+            }
+            return result;
+          } catch (_) {
+            return original.call(this, constraints);
+          }
+        };
+      })();
+    </script>
+    <script>
+      // The receiver creates this link after a successful transfer. The
+      // generated filename is technical, so show a clear action instead.
+      (() => {
+        const renameSaveLinks = () => {
+          document.querySelectorAll("a.download").forEach((link) => {
+            // Keine erneute Mutation erzeugen, sonst ruft der Observer sich
+            // nach erfolgreichem Transfer endlos selbst auf.
+            if (link.textContent !== "Bild speichern") {
+              link.textContent = "Bild speichern";
+            }
+            if (link.getAttribute("aria-label") !== "Bild speichern") {
+              link.setAttribute("aria-label", "Bild speichern");
+            }
+          });
+        };
+        new MutationObserver(renameSaveLinks).observe(document.body, {
+          childList: true,
+          subtree: true,
+        });
+        renameSaveLinks();
+      })();
+    </script>
   </body>
 </html>

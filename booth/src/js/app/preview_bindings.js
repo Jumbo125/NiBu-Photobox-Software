@@ -35,10 +35,26 @@
     else showStatic();
   }
 
+  async function waitForConfigLoad() {
+    if (PB._configsLoaded === true) return true;
+
+    if (!PB._configsLoadStarted && typeof PB.loadAllConfigs === "function") {
+      await PB.loadAllConfigs({ silent: true });
+      return PB._configsLoaded === true;
+    }
+
+    await new Promise((resolve) => {
+      $(document).one("pb:allConfigsLoaded.pbPreviewWait", resolve);
+    });
+    return PB._configsLoaded === true;
+  }
+
   PB.initPreviewBindings =
     PB.initPreviewBindings ||
     function () {
       if (!PB.preview) return;
+      if (PB.__previewBindingsBound) return;
+      PB.__previewBindingsBound = true;
 
       if (typeof PB.preview.cacheEls === "function") PB.preview.cacheEls();
 
@@ -47,6 +63,7 @@
         btn.addEventListener("click", async function (ev) {
           ev.preventDefault();
           try {
+            if (!(await waitForConfigLoad())) return;
             if (typeof PB.preview.toggleView === "function")
               await PB.preview.toggleView();
           } catch (e) {
@@ -450,4 +467,12 @@
           });
       }
     };
+
+  // Die Schalter sind unabhängig vom Abschluss des Config-Bootstraps
+  // bedienbar. Dadurch bleiben Startbereich und LiveView-Toggle auch bei
+  // einem verzögerten Config-Request reaktionsfähig.
+  $(function () {
+    PB.initPreviewBindings?.();
+    PB.initLiveviewToggleBindings?.();
+  });
 })(jQuery);

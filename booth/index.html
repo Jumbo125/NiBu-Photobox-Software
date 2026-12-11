@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="src/css/bootstrap-icons.css">
 
     <!-- Eigene Styles -->
-    <link rel="stylesheet" href="src/css/main.css?v=20261127">
+    <link rel="stylesheet" href="src/css/main.css?v=20261211-3">
  
     
 </head>
@@ -426,29 +426,12 @@ Copyright (c) 2026 Andreas Rottmann
           Debug-Modus: Es wurde nicht gedruckt.
         </div>
 
-        <!-- Decimen: wird nur aktiviert, wenn die QR-Download-Option gesetzt ist. -->
-        <div id="decimen_download_area" class="mt-3 d-none" aria-live="polite">
-          <div class="pb-decimen-title" data-lang-key="capture.finish.decimen.title">
-            Bild herunterladen
-          </div>
-          <div class="pb-decimen-codes">
-            <div class="pb-decimen-code">
-              <div class="pb-decimen-code-label" data-lang-key="capture.finish.decimen.receiver">
-                Empfänger öffnen
-              </div>
-              <img id="decimen_receiver_qr" class="pb-decimen-static-qr d-none" alt="QR-Code zum Decimen-Empfänger">
-              <div id="decimen_receiver_placeholder" class="pb-decimen-placeholder" data-lang-key="capture.finish.decimen.receiver_placeholder">
-                Receiver QR
-              </div>
-            </div>
-            <div class="pb-decimen-code">
-              <div class="pb-decimen-code-label" data-lang-key="capture.finish.decimen.animated">
-                Bild übertragen
-              </div>
-              <iframe id="decimen_animated_qr" class="pb-decimen-animated-qr" title="Animierter QR-Code für Bild-Download"></iframe>
-            </div>
-          </div>
-          <div id="decimen_download_status" class="small mt-2"></div>
+        <!-- Decimen: Der Sender wird erst im großen Modal geöffnet. -->
+        <div id="decimen_download_area" class="mt-3 d-none">
+          <button type="button" id="decimen_open_modal" class="btn btn-primary btn-lg">
+            <i class="bi bi-qr-code"></i>
+            <span data-lang-key="capture.finish.decimen.open">Bild mit QR-Code senden</span>
+          </button>
         </div>
 
         <!-- Coin-Print-Flow: Saldo-Anzeige + Druckbutton statt Auto-Print, wenn Münzzähler aktiv ist.
@@ -494,6 +477,37 @@ Copyright (c) 2026 Andreas Rottmann
           <button type="button" class="btn btn-primary btn-lg" data-role="close" data-lang-key="form.close">
             Close
           </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="decimen_download_modal" class="modal fade" tabindex="-1" aria-labelledby="decimen_download_modal_title" aria-hidden="true" data-bs-backdrop="false">
+      <div class="modal-dialog modal-dialog-centered pb-decimen-modal-dialog">
+        <div class="modal-content bg-dark text-white">
+          <div class="modal-header border-secondary">
+            <h2 id="decimen_download_modal_title" class="modal-title fs-4" data-lang-key="capture.finish.decimen.title">Bild herunterladen</h2>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-lang-key-attr="aria-label:form.close" aria-label="Schließen"></button>
+          </div>
+          <div class="modal-body" aria-live="polite">
+            <div class="pb-decimen-codes">
+              <div class="pb-decimen-code">
+                <div class="pb-decimen-step-heading">
+                  <i class="bi bi-1-circle-fill" aria-hidden="true"></i>
+                  <span data-lang-key="capture.finish.decimen.step_open">QR-Code scannen und Seite öffnen</span>
+                </div>
+                <img id="decimen_receiver_qr" class="pb-decimen-static-qr d-none" alt="QR-Code zum Decimen-Empfänger">
+                <div id="decimen_receiver_placeholder" class="pb-decimen-placeholder" data-lang-key="capture.finish.decimen.receiver_placeholder">Receiver QR</div>
+              </div>
+              <div class="pb-decimen-code">
+                <div class="pb-decimen-step-heading">
+                  <i class="bi bi-2-circle-fill" aria-hidden="true"></i>
+                  <span data-lang-key="capture.finish.decimen.step_transfer">Animierten QR-Code scannen</span>
+                </div>
+                <iframe id="decimen_animated_qr" class="pb-decimen-animated-qr" title="Animierter QR-Code für Bild-Download"></iframe>
+              </div>
+            </div>
+            <div id="decimen_download_status" class="small mt-2 text-center"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -5568,7 +5582,7 @@ UI liest/schreibt Werte dynamisch über data-json-* in config/camera_config.json
 <!-- capture js -->
 <script src="src/js/app/capture/capture_api.js?v=20261127"></script>
 <script src="src/js/app/coin_print_flow.js?v=20261127"></script>
-<script src="src/js/app/decimen_qr.js?v=20261211"></script>
+<script src="src/js/app/decimen_qr.js?v=20261211-6"></script>
 
 <script src="src/js/app/capture/capture_bindings.js?v=20261127"></script>
 <script src="src/js/app/capture/capture_flow.js?v=20261127"></script>
