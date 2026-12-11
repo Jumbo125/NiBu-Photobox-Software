@@ -17,8 +17,8 @@ sein. Vor dem Start dieses Skripts MUSS der laufende python_server.py
 ("Access is denied" / "could not open port").
 
 Benutzung (auf dem Release-PC, im Ordner booth/tools/python_portable):
-    python.exe coin_debug_monitor.py COM4
-    python.exe coin_debug_monitor.py COM4 --baud 115200
+    python_windows\\python.exe coin_debug_monitor.py COM4
+    python_windows\\python.exe coin_debug_monitor.py COM4 --baud 115200
 
 Waehrend das Skript laeuft: Muenze(n) in den ST-001 einwerfen und
 beobachten, was ausgegeben wird:
@@ -39,7 +39,7 @@ main.py sie als Muenz-Zeile parst. So laesst sich sehen, ob am Pico
 UEBERHAUPT irgendwelche Bytes vom ST-001 ankommen, auch wenn sie sich
 nicht zu einer gueltigen "value:<cent>"-Zeile zusammensetzen.
 
-    python.exe coin_debug_monitor.py COM4 --debug-on
+    python_windows\\python.exe coin_debug_monitor.py COM4 --debug-on
 
 DEBUG-Ausgaben sind nicht fuer Produktivbetrieb gedacht (zusaetzlicher
 Spam auf dem seriellen Kanal). Dieses Skript schaltet DEBUG beim
@@ -48,7 +48,7 @@ regulaeren Beenden (Strg+C) automatisch wieder aus (Kommando
 explizit per --debug-off ausgeschaltet oder der Pico neu gestartet wird
 (DEBUG=False ist der main.py-Default nach jedem Boot).
 
-    python.exe coin_debug_monitor.py COM4 --debug-off
+    python_windows\\python.exe coin_debug_monitor.py COM4 --debug-off
 
 Beenden mit Strg+C.
 """
@@ -63,8 +63,8 @@ try:
     import serial
 except ImportError:
     print("FEHLER: pyserial ist nicht verfuegbar in dieser Python-Installation.")
-    print("Dieses Skript muss mit der portablen python.exe aus diesem Ordner")
-    print("ausgefuehrt werden, z.B.: python.exe coin_debug_monitor.py COM4")
+    print("Dieses Skript muss mit der portablen Windows-python.exe aus python_windows ausgefuehrt werden")
+    print("z.B.: python_windows\\python.exe coin_debug_monitor.py COM4")
     sys.exit(1)
 
 
@@ -176,7 +176,7 @@ def main() -> int:
                 send_pico_command(ser, "DEBUG:OFF")
             except Exception as e:
                 print(f"WARNUNG: DEBUG:OFF konnte nicht gesendet werden: {e}")
-                print("Bitte manuell zuruecksetzen: python.exe coin_debug_monitor.py "
+        print("Bitte manuell zuruecksetzen: python_windows\\python.exe coin_debug_monitor.py "
                       f"{args.port} --debug-off")
         ser.close()
 

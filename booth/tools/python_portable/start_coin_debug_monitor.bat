@@ -23,6 +23,6 @@ if "%DEBUG_CHOICE%"=="1" (
     echo.
 )
 
-"%SCRIPT_DIR%python.exe" "%SCRIPT_DIR%coin_debug_monitor.py" %COMPORT% %DEBUG_FLAG%
+"%SCRIPT_DIR%python_windows\python.exe" "%SCRIPT_DIR%coin_debug_monitor.py" %COMPORT% %DEBUG_FLAG%
 pause
 endlocal

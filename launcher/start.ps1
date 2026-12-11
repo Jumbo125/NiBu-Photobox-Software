@@ -222,7 +222,7 @@ $CaddyExe  = Join-Path $BaseDir 'caddy_windows_amd64.exe'
 $CaddyFile = Join-Path $BaseDir 'Caddy\Caddyfile'
 
 $BridgeExe = Join-Path $BaseDir 'booth\tools\camerabridge\APIServer\Photobox.Bridge.ApiServer.exe'
-$PyExe     = Join-Path $BaseDir 'booth\tools\python_portable\python.exe'
+$PyExe     = Join-Path $BaseDir 'booth\tools\python_portable\python_windows\python.exe'
 $PyServer  = Join-Path $BaseDir 'booth\tools\python_portable\python_server.py'
 $WatchdogServer = Join-Path $BaseDir 'booth\tools\python_portable\watchdog_server.py'
 $ServerConfig = Join-Path $BaseDir 'booth\tools\python_portable\server_config.json'

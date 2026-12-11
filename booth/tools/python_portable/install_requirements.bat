@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-python.exe -m pip install --target "Lib\site-packages" -r requirements.txt
+python_windows\python.exe -m pip install --target "python_windows\Lib\site-packages" -r requirements.txt

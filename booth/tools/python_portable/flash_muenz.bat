@@ -1,6 +1,6 @@
 @echo off
-REM flash_muenz.bat - startet flash_pico.py mit der portablen python.exe
-REM aus demselben Ordner (relativer Pfad ueber %~dp0, funktioniert
+REM flash_muenz.bat - startet flash_pico.py mit der portablen Windows-python.exe
+REM aus dem Unterordner python_windows (relativer Pfad ueber %~dp0, funktioniert
 REM unabhaengig davon, wo dieser Ordner auf dem jeweiligen Rechner liegt).
 REM
 REM Benutzung:
@@ -16,9 +16,9 @@ set "HERE=%~dp0"
 
 if "%~1"=="" (
     set /p PICO_PORT="Serieller Port des Pi Pico (z.B. COM4): "
-    "%HERE%python.exe" "%HERE%flash_pico.py" !PICO_PORT!
+    "%HERE%python_windows\python.exe" "%HERE%flash_pico.py" !PICO_PORT!
 ) else (
-    "%HERE%python.exe" "%HERE%flash_pico.py" %*
+    "%HERE%python_windows\python.exe" "%HERE%flash_pico.py" %*
 )
 
 echo.

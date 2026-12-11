@@ -15,7 +15,7 @@
     "booth\\templates", "booth\\activeTemplate", "booth\\photos", "booth\\logs",
     "launcher\\edge_kiosk_profile", "launcher\\logs", "launcher\\Watchdog_flags",
     "Caddy\\cache", "Caddy\\config", "Caddy\\data",
-    "booth\\tools\\python_portable\\Lib\\site-packages\\bin"
+    "booth\\tools\\python_portable\\python_windows\\Lib\\site-packages\\bin"
   ],
   "excludeFiles": [
     "launcher\\caddy_port.json", "launcher\\watchdog_pause.json", "launcher\\last_action.txt",
@@ -36,8 +36,8 @@
   "requiredSourcePaths": [
     "NiBuLauncher.exe", "caddy_windows_amd64.exe", "Caddy\\Caddyfile",
     "browser\\Fotobox.WebView2Host.exe", "booth\\index.html", "booth\\editor\\editor.html",
-    "booth\\tools\\python_portable\\python.exe",
-    "booth\\tools\\python_portable\\Lib\\site-packages\\bin",
+    "booth\\tools\\python_portable\\python_windows\\python.exe",
+    "booth\\tools\\python_portable\\python_windows\\Lib\\site-packages\\bin",
     "booth\\tools\\python_portable\\python_server.py",
     "booth\\tools\\python_portable\\watchdog_server.py",
     "booth\\tools\\python_portable\\webapi\\routes.py",
@@ -62,7 +62,7 @@
   "requiredPackagePaths": [
     "NiBuLauncher.exe", "caddy_windows_amd64.exe", "Caddy\\Caddyfile",
     "browser\\Fotobox.WebView2Host.exe", "booth\\index.html", "booth\\editor\\editor.html",
-    "booth\\tools\\python_portable\\python.exe",
+    "booth\\tools\\python_portable\\python_windows\\python.exe",
     "booth\\tools\\python_portable\\python_server.py",
     "booth\\tools\\python_portable\\watchdog_server.py",
     "booth\\tools\\python_portable\\webapi\\routes.py",

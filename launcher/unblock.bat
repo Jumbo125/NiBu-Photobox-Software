@@ -13,7 +13,7 @@ echo BaseDir: %BASEDIR%
 set "T0=%BASEDIR%caddy_windows_amd64.exe"
 set "T1=%BASEDIR%booth\tools\camerabridge\APIServer\Photobox.Bridge.ApiServer.exe"
 set "T2=%BASEDIR%booth\tools\camerabridge\Worker\CameraWorker.exe"
-set "T3=%BASEDIR%booth\tools\python_portable\python.exe"
+set "T3=%BASEDIR%booth\tools\python_portable\python_windows\python.exe"
 
 call :UnblockOne "%T0%"
 call :UnblockOne "%T1%"
@@ -21,7 +21,7 @@ call :UnblockOne "%T2%"
 call :UnblockOne "%T3%"
 
 call :UnblockDir "%BASEDIR%booth\tools\camerabridge"
-call :UnblockDir "%BASEDIR%booth\tools\python_portable"
+call :UnblockDir "%BASEDIR%booth\tools\python_portable\python_windows"
 
 echo === Unblock fertig ===
 if not defined FLAG_NOPAUSE pause

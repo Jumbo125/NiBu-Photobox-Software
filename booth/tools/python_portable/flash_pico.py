@@ -13,7 +13,7 @@ verbauten Pico immer der Fall), reicht die normale USB-Verbindung.
 
 Voraussetzung: mpremote ist in dieser portablen Python-Installation
 installiert (einmalig, braucht Internet):
-    python.exe -m pip install mpremote
+    python_windows\\python.exe -m pip install mpremote
 
 Pfad zum Pico-Projektordner (main.py / lib/vl53l1x.py):
 Wird NICHT hier im Skript hartcodiert, sondern aus flash_pico_config.txt
@@ -28,11 +28,11 @@ beendet werden (gleiche Einschraenkung wie bei coin_debug_monitor.py),
 sonst schlaegt mpremote mit einem Port-Fehler fehl.
 
 Benutzung (im Ordner booth/tools/python_portable):
-    python.exe flash_pico.py COM4
-    python.exe flash_pico.py COM4 --baud 115200
-    python.exe flash_pico.py COM4 --project-dir "C:\\...\\NiBu Muenz_TOF"
-    python.exe flash_pico.py COM4 --main "C:\\...\\main.py" --lib "C:\\...\\vl53l1x.py"
-    python.exe flash_pico.py COM4 --skip-verify
+    python_windows\\python.exe flash_pico.py COM4
+    python_windows\\python.exe flash_pico.py COM4 --baud 115200
+    python_windows\\python.exe flash_pico.py COM4 --project-dir "C:\\...\\NiBu Muenz_TOF"
+    python_windows\\python.exe flash_pico.py COM4 --main "C:\\...\\main.py" --lib "C:\\...\\vl53l1x.py"
+    python_windows\\python.exe flash_pico.py COM4 --skip-verify
 
 Ablauf:
     1. legt /lib auf dem Pico an (falls noch nicht vorhanden)
@@ -187,7 +187,7 @@ def main() -> int:
     if not mpremote_available():
         print("FEHLER: mpremote ist nicht installiert in dieser Python-Installation.")
         print("Einmalig installieren mit:")
-        print("    python.exe -m pip install mpremote")
+        print("    python_windows\\python.exe -m pip install mpremote")
         return 1
 
     if not args.main.is_file():

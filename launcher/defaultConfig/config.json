@@ -1,6 +1,6 @@
 {
     "python": {
-        "Path": "__BASE_DIR__\\booth\\tools\\python_portable\\python.exe",
+      "Path": "__BASE_DIR__\\booth\\tools\\python_portable\\python_windows\\python.exe",
         "renderConfig": "__BASE_DIR__\\booth\\config\\config\\render_config.json"
     },
     "app": {
