@@ -1991,6 +1991,25 @@ body.pb-capture-running #btnLiveviewToggle {
       session.renderResult = renderRes;
       await requireSnapshotWrite(session, "snapshot_render_done_failed");
 
+      // Der Renderer liefert unverändert den fertigen Pfad unter finals.
+      // Die neue Decimen-API bereitet daraus nur eine kurzlebige Bild-URL vor.
+      const qrCodeForImageDownloadEnabled = PB.readBool(
+        PB._getDeep(CFG, "general.capture.show_qr_code_for_image_download"),
+      );
+      if (qrCodeForImageDownloadEnabled) {
+        try {
+          await PB.decimenQr?.prepareImage?.(
+            renderRes?.output_path || renderRes?.outputPath || null,
+          );
+        } catch (err) {
+          // Ein QR-Fehler darf den erfolgreich abgeschlossenen Capture-Flow
+          // nicht in einen Fehlerzustand versetzen.
+          console.warn("[captureFlow] Decimen QR preparation failed:", err);
+        }
+      } else {
+        PB.decimenQr?.clear?.();
+      }
+
       const cachedPaperCheck = getCachedPaperShortageResult();
       if (!cachedPaperCheck?.ok && isPaperEmptyError(cachedPaperCheck)) {
         pendingPaperEmptyMessage = cachedPaperCheck.message;
@@ -2175,6 +2194,7 @@ body.pb-capture-running #btnLiveviewToggle {
         Number.isFinite(finishImageSecondsNum) && finishImageSecondsNum === 0;
       const canShowFinishImage =
         coinPrintFlowActive ||
+        qrCodeForImageDownloadEnabled ||
         (show_finish_image && (allow_reprint || !isFinishImageTimeoutZero));
 
       const previewUrl =
@@ -2194,11 +2214,17 @@ body.pb-capture-running #btnLiveviewToggle {
       // jemand Geld einwerfen und drucken kann. Der Nutzer schließt
       // stattdessen aktiv über den neuen "Neues Foto"-Button
       // (coin_print_flow.js).
-      const effectiveCloseAfterSeconds = coinPrintFlowActive
+      const effectiveCloseAfterSeconds = (coinPrintFlowActive || qrCodeForImageDownloadEnabled)
         ? 0
         : close_after_seconds;
 
       if (canShowFinishImage) {
+        if (qrCodeForImageDownloadEnabled) {
+          PB.decimenQr?.show?.();
+        } else {
+          PB.decimenQr?.clear?.();
+        }
+
         if (coinPrintFlowActive && typeof PB.initCoinPrintArea === "function") {
           PB.initCoinPrintArea({
             imagePath: renderRes?.output_path || renderRes?.outputPath || null,
@@ -2223,7 +2249,9 @@ body.pb-capture-running #btnLiveviewToggle {
         if (typeof PB.teardownCoinPrintArea === "function") {
           PB.teardownCoinPrintArea();
         }
+        PB.decimenQr?.clear?.();
       } else {
+        PB.decimenQr?.clear?.();
         PB.captureUI.show("Capture_finish", {
           text: finish_text,
           debugPrintSkipped,

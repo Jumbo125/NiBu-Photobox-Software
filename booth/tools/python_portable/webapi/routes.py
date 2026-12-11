@@ -15,11 +15,13 @@ booth/src/js/functions/*.js), damit das Frontend NICHT angepasst werden muss
 
 import io
 import json
+import mimetypes
 import os
 import re
 import secrets
 import shutil
 import tempfile
+import time
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -43,6 +45,12 @@ except Exception:
 
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tiff", ".tif"}
 _ASSET_EXTS = {"png", "jpg", "jpeg", "webp"}
+
+# Kurzlebige Freigaben für den Decimen-Sender. Der Browser bekommt nur einen
+# zufälligen Token, nie einen lokalen Windows-Pfad. Die gerenderte Datei muss
+# direkt im Event-Unterordner "finals" liegen.
+_DECIMEN_IMAGE_TOKENS: Dict[str, Tuple[Path, float]] = {}
+_DECIMEN_IMAGE_TOKEN_TTL_SECONDS = 20 * 60
 
 # Only settings that are exposed by the settings dialogs are transferable.
 # Keep this list in one place: it is used by both settings export and import.
@@ -427,6 +435,75 @@ def settings_import(handler, qs: Dict[str, Any], upload: Optional[Dict[str, Any]
     finally:
         for temporary_path in temporary_files:
             temporary_path.unlink(missing_ok=True)
+
+
+# -----------------------------------------------------------------
+# api/decimen/prepare + api/decimen/image
+# -----------------------------------------------------------------
+
+def _cleanup_decimen_image_tokens(now: Optional[float] = None) -> None:
+    now = time.time() if now is None else now
+    for token, (_path, expires_at) in list(_DECIMEN_IMAGE_TOKENS.items()):
+        if expires_at <= now:
+            _DECIMEN_IMAGE_TOKENS.pop(token, None)
+
+
+def decimen_prepare_image(handler, qs: Dict[str, Any], body: Dict[str, Any]) -> None:
+    """Authorize one final JPEG temporarily for the local Decimen sender."""
+    if not isinstance(body, dict):
+        return handler._send_json(400, {"ok": False, "error": "invalid_json"})
+
+    image_path_raw = str(body.get("image_path") or "").strip()
+    if not image_path_raw:
+        return handler._send_json(400, {"ok": False, "error": "missing_image_path"})
+
+    try:
+        image_path = Path(image_path_raw).expanduser().resolve(strict=True)
+    except (OSError, RuntimeError):
+        return handler._send_json(404, {"ok": False, "error": "image_not_found"})
+
+    if not image_path.is_file() or image_path.suffix.lower() not in {".jpg", ".jpeg"}:
+        return handler._send_json(415, {"ok": False, "error": "unsupported_image_type"})
+
+    # Der Endpunkt ist ausschließlich für das gerenderte Endbild gedacht.
+    # Es darf deshalb nur eine JPEG direkt im finals/-Ordner freigegeben werden.
+    if image_path.parent.name.lower() != "finals":
+        return handler._send_json(403, {"ok": False, "error": "image_not_in_finals"})
+
+    _cleanup_decimen_image_tokens()
+    token = secrets.token_urlsafe(24)
+    _DECIMEN_IMAGE_TOKENS[token] = (
+        image_path,
+        time.time() + _DECIMEN_IMAGE_TOKEN_TTL_SECONDS,
+    )
+
+    return handler._send_json(200, {
+        "ok": True,
+        "name": image_path.name,
+        "src": f"/api/decimen/image?token={token}",
+        "expires_in_seconds": _DECIMEN_IMAGE_TOKEN_TTL_SECONDS,
+    })
+
+
+def decimen_image_get(handler, qs: Dict[str, Any], body: Dict[str, Any]) -> None:
+    """Return a final JPEG previously authorized by decimen_prepare_image."""
+    token = str((qs.get("token") or [""])[0] or "").strip()
+    if not token:
+        return handler._send_json(400, {"ok": False, "error": "missing_token"})
+
+    _cleanup_decimen_image_tokens()
+    entry = _DECIMEN_IMAGE_TOKENS.get(token)
+    if entry is None:
+        return handler._send_json(404, {"ok": False, "error": "invalid_or_expired_token"})
+
+    image_path, _expires_at = entry
+    if not image_path.is_file():
+        return handler._send_json(404, {"ok": False, "error": "image_not_found"})
+
+    mime = mimetypes.guess_type(str(image_path))[0] or "image/jpeg"
+    return handler._send_file(200, str(image_path), mime, extra_headers={
+        "Cache-Control": "no-store",
+    })
 
 
 # -----------------------------------------------------------------

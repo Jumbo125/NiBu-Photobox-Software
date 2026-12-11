@@ -426,6 +426,31 @@ Copyright (c) 2026 Andreas Rottmann
           Debug-Modus: Es wurde nicht gedruckt.
         </div>
 
+        <!-- Decimen: wird nur aktiviert, wenn die QR-Download-Option gesetzt ist. -->
+        <div id="decimen_download_area" class="mt-3 d-none" aria-live="polite">
+          <div class="pb-decimen-title" data-lang-key="capture.finish.decimen.title">
+            Bild herunterladen
+          </div>
+          <div class="pb-decimen-codes">
+            <div class="pb-decimen-code">
+              <div class="pb-decimen-code-label" data-lang-key="capture.finish.decimen.receiver">
+                Empfänger öffnen
+              </div>
+              <img id="decimen_receiver_qr" class="pb-decimen-static-qr d-none" alt="QR-Code zum Decimen-Empfänger">
+              <div id="decimen_receiver_placeholder" class="pb-decimen-placeholder" data-lang-key="capture.finish.decimen.receiver_placeholder">
+                Receiver QR
+              </div>
+            </div>
+            <div class="pb-decimen-code">
+              <div class="pb-decimen-code-label" data-lang-key="capture.finish.decimen.animated">
+                Bild übertragen
+              </div>
+              <iframe id="decimen_animated_qr" class="pb-decimen-animated-qr" title="Animierter QR-Code für Bild-Download"></iframe>
+            </div>
+          </div>
+          <div id="decimen_download_status" class="small mt-2"></div>
+        </div>
+
         <!-- Coin-Print-Flow: Saldo-Anzeige + Druckbutton statt Auto-Print, wenn Münzzähler aktiv ist.
              Saldo bewusst groß/prominent (nicht "small") -- das Guthaben-Badge im
              #pb-connection-panel unten rechts ist während dieses Vollbild-Overlays
@@ -5543,6 +5568,7 @@ UI liest/schreibt Werte dynamisch über data-json-* in config/camera_config.json
 <!-- capture js -->
 <script src="src/js/app/capture/capture_api.js?v=20261127"></script>
 <script src="src/js/app/coin_print_flow.js?v=20261127"></script>
+<script src="src/js/app/decimen_qr.js?v=20261211"></script>
 
 <script src="src/js/app/capture/capture_bindings.js?v=20261127"></script>
 <script src="src/js/app/capture/capture_flow.js?v=20261127"></script>

@@ -1371,7 +1371,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/config", "/api/list_folders", "/api/list_active_templates",
             "/api/read_count_of_photos", "/api/template_info",
             "/api/template_editor_lade_config", "/api/template_editor_list_projects",
-            "/api/settings_export",
+            "/api/settings_export", "/api/decimen/image",
         ):
             if webapi_routes is None:
                 return self._send_json(500, {"ok": False, "error": "webapi_import_failed", "detail": _WEBAPI_IMPORT_ERROR})
@@ -1392,6 +1392,8 @@ class Handler(BaseHTTPRequestHandler):
                 return webapi_routes.template_editor_list_projects(self, qs, {})
             if path == "/api/settings_export":
                 return webapi_routes.settings_export(self, qs, {})
+            if path == "/api/decimen/image":
+                return webapi_routes.decimen_image_get(self, qs, {})
 
         if path == "/ping":
             return self._send_json(200, {"ok": True})
@@ -1843,7 +1845,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in (
             "/api/config", "/api/session_snapshot", "/api/template_set_active",
             "/api/template_editor_save_config", "/api/template_editor_save",
-            "/api/template_editor_export",
+            "/api/template_editor_export", "/api/decimen/prepare",
         ):
             if webapi_routes is None:
                 return self._send_json(500, {"ok": False, "error": "webapi_import_failed", "detail": _WEBAPI_IMPORT_ERROR})
@@ -1860,6 +1862,8 @@ class Handler(BaseHTTPRequestHandler):
                 return webapi_routes.template_editor_save(self, qs, data)
             if path == "/api/template_editor_export":
                 return webapi_routes.template_editor_export(self, qs, data)
+            if path == "/api/decimen/prepare":
+                return webapi_routes.decimen_prepare_image(self, qs, data)
 
         if path == "/closebrowser":
             auth = _auth_or_403(self, qs, data)
