@@ -1,0 +1,74 @@
+<!doctype html>
+<!--
+  Test-Empfangsseite fuer Decimen Optical Transfer.
+  Entspricht ../index.html, bindet aber die lokale Kopie von receiver-core.html
+  in diesem Testordner ein.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#6a1a32" />
+    <title>NiBu-Box – Foto empfangen (Test)</title>
+    <style>
+      :root { color-scheme: light; --wine: #6a1a32; --wine-dark: #491021; --paper: #f6f3f3; }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; min-height: 100%; margin: 0; }
+      body { min-height: 100dvh; background: var(--paper); color: #251b1f; font-family: Arial, Helvetica, sans-serif; }
+      .brand { min-height: 104px; padding: 16px 22px; display: grid; place-items: center; background: var(--wine); box-shadow: 0 2px 12px #2a071440; }
+      .brand img { width: min(200px, 58vw); max-height: 74px; }
+      main { width: min(760px, 100%); min-height: calc(100dvh - 104px); margin: 0 auto; }
+      iframe { display: block; width: 100%; min-height: calc(100dvh - 104px); border: 0; background: var(--paper); }
+      #https-note { display: none; margin: 24px; padding: 18px; border-radius: 12px; background: #fff; color: var(--wine-dark); text-align: center; line-height: 1.45; box-shadow: 0 5px 18px #2a07141a; }
+      #https-note.show { display: block; }
+    </style>
+  </head>
+  <body>
+    <header class="brand"><img src="nibu-logo.svg" alt="NiBu-Box" /></header>
+    <main>
+      <p id="https-note">Zum Scannen wird eine sichere HTTPS-Verbindung benoetigt.</p>
+      <iframe id="receiver" src="receiver-core.html" title="NiBu-Box Fotoempfang" allow="camera"></iframe>
+    </main>
+    <script>
+      (() => {
+        const frame = document.getElementById("receiver");
+        const note = document.getElementById("https-note");
+        if (!window.isSecureContext && location.hostname !== "localhost") {
+          note.classList.add("show");
+          frame.hidden = true;
+          return;
+        }
+
+        frame.addEventListener("load", () => {
+          const doc = frame.contentDocument;
+          if (!doc || doc.getElementById("nibu-receiver-style")) return;
+          const style = doc.createElement("style");
+          style.id = "nibu-receiver-style";
+          style.textContent = `
+            :root { --nibu-wine: #6a1a32; --nibu-paper: #f6f3f3; }
+            html, body { min-height: 100%; background: var(--nibu-paper) !important; color: #251b1f !important; }
+            .site-header, .receiver-heading > div:first-child, .settings, .diagnostics,
+            .site-footer, .no-signal-toast { display: none !important; }
+            .receiver-shell { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 24px 18px 36px !important; }
+            .receiver-primary { max-width: 620px !important; margin: 0 auto !important; }
+            .receiver-heading { display: block !important; margin: 0 0 14px !important; text-align: center !important; }
+            #stats { color: #6a1a32 !important; font-weight: 700 !important; }
+            #start { display: block !important; width: min(100%, 360px) !important; margin: 0 auto 18px !important; border: 0 !important; border-radius: 9px !important; padding: 15px 20px !important; background: #6a1a32 !important; color: #fff !important; font: 700 1.05rem/1.2 Arial, sans-serif !important; box-shadow: 0 5px 13px #49102138 !important; }
+            #start:active { background: #491021 !important; transform: translateY(1px); }
+            .preview-zone { margin: 0 auto !important; }
+            .preview { overflow: hidden !important; border: 5px solid #6a1a32 !important; border-radius: 14px !important; background: #14080c !important; box-shadow: 0 8px 22px #2a071426 !important; }
+            #result { text-align: center !important; }
+            #result .done { color: #6a1a32 !important; font-size: 1.65rem !important; }
+            #result .received { max-width: 100% !important; border-radius: 12px !important; box-shadow: 0 8px 22px #2a071426 !important; }
+            #result .download { display: inline-block !important; border-radius: 9px !important; padding: 14px 18px !important; background: #6a1a32 !important; color: #fff !important; text-decoration: none !important; font-weight: 700 !important; }
+            #result .secondary-button, #result .text-button { color: #6a1a32 !important; }
+            .progress #bar { background: #6a1a32 !important; }
+          `;
+          doc.head.appendChild(style);
+          const status = doc.getElementById("stats");
+          if (status) status.textContent = "Bereit, dein Foto herunterzuladen";
+        });
+      })();
+    </script>
+  </body>
+</html>

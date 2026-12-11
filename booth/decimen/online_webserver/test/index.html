@@ -1,0 +1,118 @@
+<!doctype html>
+<!--
+  Testseite fuer den Decimen-Transfer, aequivalent zum Fotobox-Einbau
+  (booth/src/js/app/decimen_qr.js + booth/index.html, #decimen_download_modal).
+  Links: Platzhalter fuer den spaeteren statischen Empfaenger-QR-Code.
+  Rechts: animierter QR-Code, der testfoto/testfoto.jpg sendet.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Decimen Test</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; min-height: 100%; margin: 0; }
+      body {
+        min-height: 100dvh;
+        background: #111;
+        color: #fff;
+        font-family: Arial, Helvetica, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .pb-decimen-codes {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        align-items: center;
+      }
+      .pb-decimen-code {
+        min-width: 0;
+        text-align: center;
+      }
+      .pb-decimen-code-label {
+        font-size: .85rem;
+        margin-bottom: 5px;
+      }
+      .pb-decimen-static-qr,
+      .pb-decimen-placeholder,
+      .pb-decimen-animated-qr {
+        border: 0;
+      }
+      .d-none {
+        display: none !important;
+      }
+      .pb-decimen-placeholder,
+      .pb-decimen-static-qr {
+        width: min(18vw, 260px);
+        height: min(18vw, 260px);
+        max-width: 260px;
+        max-height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+        color: #fff;
+        font-size: .75rem;
+        object-fit: contain;
+      }
+      .pb-decimen-animated-qr {
+        display: block;
+        background: #000;
+        width: min(60vw, 70vh);
+        height: min(60vw, 70vh);
+      }
+      .pb-decimen-receiver-frame {
+        display: block;
+        width: min(420px, 90vw);
+        height: min(70vh, 760px);
+        border: 0;
+        border-radius: 10px;
+        background: #f6f3f3;
+        box-shadow: 0 8px 22px #0006;
+      }
+      @media (max-width: 900px) {
+        .pb-decimen-codes { flex-direction: column; }
+        .pb-decimen-placeholder,
+        .pb-decimen-static-qr { width: 130px; height: 130px; }
+        .pb-decimen-animated-qr { width: min(90vw, 60vh); height: min(90vw, 60vh); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pb-decimen-codes">
+      <div class="pb-decimen-code">
+        <div class="pb-decimen-code-label">QR-Code scannen und Seite öffnen</div>
+        <img id="decimen_receiver_qr" class="pb-decimen-static-qr d-none" alt="QR-Code zum Decimen-Empfänger">
+        <div id="decimen_receiver_placeholder" class="pb-decimen-placeholder">Receiver QR nicht gefunden</div>
+      </div>
+      <div class="pb-decimen-code">
+        <div class="pb-decimen-code-label">Animierten QR-Code scannen</div>
+        <iframe id="decimen_animated_qr" class="pb-decimen-animated-qr" title="Animierter QR-Code für Bild-Download" src="sender.html?fps=20"></iframe>
+      </div>
+      <div class="pb-decimen-code">
+        <div class="pb-decimen-code-label">Empfängerseite (Testvorschau)</div>
+        <iframe class="pb-decimen-receiver-frame" title="NiBu-Box Fotoempfang (Test)" src="receiver.html" allow="camera"></iframe>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const img = document.getElementById("decimen_receiver_qr");
+        const placeholder = document.getElementById("decimen_receiver_placeholder");
+        img.addEventListener("load", () => {
+          img.classList.remove("d-none");
+          placeholder.classList.add("d-none");
+        });
+        img.addEventListener("error", () => {
+          img.classList.add("d-none");
+          placeholder.classList.remove("d-none");
+        });
+        img.src = "webserver_reciever.png?_=" + Date.now();
+      })();
+    </script>
+  </body>
+</html>
