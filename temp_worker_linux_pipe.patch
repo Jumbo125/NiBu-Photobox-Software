@@ -1,0 +1,38 @@
+--- a/Photobox.CameraBridge.Gphoto2/Program.cs
++++ b/Photobox.CameraBridge.Gphoto2/Program.cs
+@@ -695,5 +695,5 @@
+     // -----------------------------------------------------------------------------------
+     // Pipe-Name-Resolving: identisch zum Windows-Original (ReadPipeNameFromAppSettingsJson /
+-    // NormalizePipeName in Worker/Photobox.CameraBridge/Program.cs), inkl. Akzeptanz des
+-    // Legacy-Präfix "\\\\.\\pipe\\" (spec.md "Compatibility requirements").
++    // NormalizePipeName in Worker/Photobox.CameraBridge/Program.cs). Der Fallback ist
++    // Linux-spezifisch auf die Launcher-Konfiguration abgestimmt; das Legacy-Präfix
++    // "\\\\.\\pipe\\" bleibt kompatibel (spec.md "Compatibility requirements").
+     // -----------------------------------------------------------------------------------
+--- a/spec.md
++++ b/spec.md
+@@ -23 +23 @@
+-APIServer  --Named Pipe (PhotoboxBridge.Cmd)-->  WorkerLinux (gphoto2-CLI)  -->  Kamera
++APIServer  --Named Pipe (Photobox.CameraBridge.CommandPipe)-->  WorkerLinux (gphoto2-CLI)  -->  Kamera
+@@ -55,4 +55,4 @@
+ - Pipe-Name muss mit dem im `APIServer` konfigurierten `Bridge.PipeName`
+   übereinstimmen (Default `Photobox.CameraBridge.CommandPipe` im
+-  APIServer-Beispiel bzw. `PhotoboxBridge.Cmd` als Shared-Default). Legacy-
+-  Präfix `\\.\pipe\` wird akzeptiert und auf den reinen Namen normalisiert.
++  LauncherLinux- und WorkerLinux-Paket). Der Shared-Fallback `PhotoboxBridge.Cmd`
++  bleibt für explizite Kompatibilitätskonfigurationen nutzbar. Legacy-Präfix `\\.\pipe\` wird akzeptiert und auf den reinen Namen normalisiert.
+--- a/plan.md
++++ b/plan.md
+@@ -65,5 +65,5 @@
+ Längenpräfixiertes (4-Byte little-endian Int32) UTF-8-JSON auf einer Named
+ Pipe. `PipeRequest{id,cmd,payload}` → `PipeResponse{id,ok,errorCode,
+-errorMessage,payload}`. Pipe-Name Default `PhotoboxBridge.Cmd`
+-(`PipeNames.CommandPipe`), überschreibbar über `appsettings.json`
++errorMessage,payload}`. Pipe-Name im Linux-Release Default
++`Photobox.CameraBridge.CommandPipe`, überschreibbar über `appsettings.json`
+ (`pipeName` / `ipc.pipeName` / Legacy `ipcPipeName`), Legacy-Präfix
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -46 +46 @@
+-`APIServer` ↔ Named Pipe (`PhotoboxBridge.Cmd`, längenpräfixiertes
++`APIServer` ↔ Named Pipe (`Photobox.CameraBridge.CommandPipe`, längenpräfixiertes
