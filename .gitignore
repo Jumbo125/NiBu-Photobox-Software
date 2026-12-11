@@ -141,3 +141,7 @@ booth/uploads/*
 !booth/config/background_image/
 booth/config/background_image/*
 !booth/config/background_image/.gitkeep
+launcher/linux-amd64
+launcher/linux-arm64
+/caddy_amd
+/caddy_arm
