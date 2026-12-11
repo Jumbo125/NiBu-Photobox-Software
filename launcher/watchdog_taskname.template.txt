@@ -1,1 +1,0 @@
-NiBu Photobooth Watchdog - V4_without_php
