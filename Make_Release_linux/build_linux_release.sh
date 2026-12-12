@@ -62,6 +62,7 @@ root=$(cd -- "$script_dir/.." && pwd -P)
 exclude_dirs=(
     .git .agents .claude .vscode .github DEV test Make_Release Make_Release_linux
     dumps screenshots Debug config-skizze logs photos php browser
+    autologWin Dimmer
     'booth/api' 'booth/config/config' 'booth/.ACTIVE_SESSION_TMP' 'booth/CAPTURE'
     'booth/EVENTS' 'booth/uploads' 'booth/templates' 'booth/activeTemplate'
     'booth/photos' 'booth/logs' 'booth/tools/camerabridge'
@@ -224,11 +225,11 @@ printf '  Launcher: nibu-launcher, lib/, plugins/ (ohne Architektur-Zwischenordn
 printf '  gphoto2-Symlinks fuer das Staging: %s\n' "${#staged_symlink_targets[@]}"
 
 if $dry_run; then
-    printf '=== DRY RUN: Es wurde kein ZIP erstellt. ===\n'
+    printf '=== DRY RUN: Es wurde kein Archiv erstellt. ===\n'
     exit 0
 fi
 
-command -v zip >/dev/null || { printf 'Das Paket "zip" wird fuer die Release-Erstellung benoetigt.\n' >&2; exit 1; }
+command -v tar >/dev/null || { printf 'Das Paket "tar" wird fuer die Release-Erstellung benoetigt.\n' >&2; exit 1; }
 stage=$(mktemp -d "${TMPDIR:-/tmp}/nibu-release.XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 for index in "${!package_paths[@]}"; do
@@ -284,7 +285,7 @@ done
 
 output_dir="$script_dir/Release/$architecture"
 mkdir -p -- "$output_dir"
-zip_path="$output_dir/NiBu_Photobox_linux_${architecture}_v${version}_$(date +%d_%m_%Y).zip"
-rm -f -- "$zip_path"
-(cd "$stage" && zip -q -r -y "$zip_path" .)
-printf 'ZIP erstellt: %s\n' "$zip_path"
+archive_path="$output_dir/NiBu_Photobox_linux_${architecture}_v${version}_$(date +%d_%m_%Y).tar.gz"
+rm -f -- "$archive_path"
+tar -czf "$archive_path" -C "$stage" .
+printf 'Archiv erstellt: %s\n' "$archive_path"

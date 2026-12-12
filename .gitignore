@@ -152,3 +152,5 @@ launcher/linux-arm64/plugins
 launcher/linux-amd64/lib
 launcher/linux-amd64/lib/amd
 launcher/linux-amd64/plugins
+
+Make_Release_linux/Release

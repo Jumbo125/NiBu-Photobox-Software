@@ -2,14 +2,21 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 
-action=$(basename -- "$0" .sh)
+action=${1:-$(basename -- "$0" .sh)}
 fail() {
     configuration firewall_error -- "$1"
     exit 2
 }
 
-command -v ufw >/dev/null || fail "UFW ist nicht installiert."
 (( EUID == 0 )) || fail "Diese UFW-Aktion benötigt Administratorrechte."
+
+if ! command -v ufw >/dev/null; then
+    echo "WARNUNG: UFW ist nicht installiert, wird jetzt automatisch installiert und aktiviert." >&2
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq >&2 || fail "UFW konnte nicht installiert werden (apt-get update fehlgeschlagen)."
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ufw >&2 || fail "UFW konnte nicht installiert werden."
+    command -v ufw >/dev/null || fail "UFW ist nach der Installation weiterhin nicht verfügbar."
+    LC_ALL=C ufw --force enable >&2 || fail "UFW konnte nicht aktiviert werden."
+fi
 
 hash=$(printf '%s' "$PHOTOBOX_ROOT" | sha256sum)
 label="nibu-photobox-${hash:0:16}"

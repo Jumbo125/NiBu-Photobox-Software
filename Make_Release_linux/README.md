@@ -11,7 +11,7 @@ chmod +x build_linux_release.sh Release-bauen-linux-*.sh
 ./Release-bauen-linux-arm64.sh 1.0
 ```
 
-Ohne ZIP-Erstellung pruefen:
+Ohne Archiv-Erstellung pruefen:
 
 ```bash
 ./Release-bauen-linux-amd64.sh --dry-run
