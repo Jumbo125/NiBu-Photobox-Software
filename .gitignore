@@ -145,10 +145,14 @@ booth/config/background_image/*
 caddy_arm
 caddy_amd
 
+launcher/linux-arm64
+launcher/linux-arm64/nibu-launcher_arm
 launcher/linux-arm64/lib
 launcher/linux-arm64/lib/amd
 launcher/linux-arm64/plugins
 
+launcher/linux-amd64
+launcher/linux-amd64/nibu-launcher_amd
 launcher/linux-amd64/lib
 launcher/linux-amd64/lib/amd
 launcher/linux-amd64/plugins
