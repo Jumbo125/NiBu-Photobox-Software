@@ -39,7 +39,9 @@ load_rules() {
 }
 
 owned_lines() {
-    awk -v tag="$label" '$0 ~ " # " tag "$"' <<< "$rules"
+    awk -v tag="$label" '
+        $0 ~ " # " tag "$" || $0 ~ " # WSL Localhost$"
+    ' <<< "$rules"
 }
 
 target_lines() {
@@ -47,12 +49,20 @@ target_lines() {
         $0 ~ "^\\[ *[0-9]+\\] *" target " *(\\(v6\\) *)?ALLOW IN +Anywhere( \\(v6\\))?( +#| *$)"' <<< "$rules"
 }
 
+loopback_lines() {
+    awk '
+        /loopback0/ && /127\.0\.0\.1/ && /ALLOW IN/ && / # WSL Localhost$/
+    ' <<< "$rules"
+}
+
 remove_owned() {
-    local keep=${1:-} line number
+    local caddy_port=${1:-} ssh_port=${2:-} line number
     load_rules
     while IFS= read -r line; do
         [[ -n $line ]] || continue
-        if [[ -n $keep && $line =~ ^\[[[:blank:]]*[0-9]+\][[:blank:]]*$keep/tcp[[:blank:]] ]]; then
+        if [[ -n $caddy_port && $line =~ ^\[[[:blank:]]*[0-9]+\][[:blank:]]*$caddy_port/tcp[[:blank:]] ]] ||
+           [[ -n $ssh_port && $line =~ ^\[[[:blank:]]*[0-9]+\][[:blank:]]*$ssh_port/tcp[[:blank:]] ]] ||
+           [[ -n $caddy_port && $line == *" # WSL Localhost" ]]; then
             continue
         fi
         number=${line%%]*}
@@ -74,18 +84,43 @@ case "$action" in
         ;;
     check_firewall|firewall_install)
         port=$(configuration caddy_port) || fail "Caddy-Port konnte nicht gelesen werden."
+        caddy_port=$port
+        ssh_port=22
         if [[ $action == firewall_install ]]; then
             if [[ -z $(target_lines) ]]; then
                 LC_ALL=C ufw allow "$port/tcp" comment "$label" >&2 || fail "UFW konnte den Caddy-Port nicht freigeben."
                 load_rules
             fi
             [[ -n $(target_lines) ]] || fail "UFW meldet keine Freigabe für den Caddy-Port."
-            remove_owned "$port"
+            port=$ssh_port
+            if [[ -z $(target_lines) ]]; then
+                LC_ALL=C ufw allow "$ssh_port/tcp" comment "$label" >&2 || fail "UFW konnte den SSH-Port nicht freigeben."
+                load_rules
+            fi
+            [[ -n $(target_lines) ]] || fail "UFW meldet keine Freigabe fuer den SSH-Port."
+            if [[ -z $(loopback_lines) ]]; then
+                LC_ALL=C ufw allow in on loopback0 from 127.0.0.1 to 127.0.0.1 comment 'WSL Localhost' >&2 || fail "UFW konnte die WSL-Loopback-Regel nicht freigeben."
+                load_rules
+            fi
+            [[ -n $(loopback_lines) ]] || fail "UFW meldet keine WSL-Loopback-Regel."
+            port=$caddy_port
+            remove_owned "$caddy_port" "$ssh_port"
         fi
-        if [[ -n $(target_lines) ]]; then
+        caddy_rule=$(target_lines)
+        port=$ssh_port
+        ssh_rule=$(target_lines)
+        loopback_rule=$(loopback_lines)
+        port=$caddy_port
+        if [[ -n $caddy_rule && -n $ssh_rule && -n $loopback_rule ]]; then
             printf '{"statusCode":"firewall_ok","allOk":true}\n'
         else
-            printf '{"statusCode":"firewall_rules_missing","missingRules":[{"name":"Caddy","port":%d}]}\n' "$port"
+            missing_rules=()
+            [[ -n $caddy_rule ]] || missing_rules+=("{\"name\":\"Caddy\",\"port\":$caddy_port}")
+            [[ -n $ssh_rule ]] || missing_rules+=("{\"name\":\"SSH\",\"port\":$ssh_port}")
+            [[ -n $loopback_rule ]] || missing_rules+=("{\"name\":\"WSL Localhost\",\"interface\":\"loopback0\"}")
+            printf '{"statusCode":"firewall_rules_missing","missingRules":['
+            (IFS=,; printf '%s' "${missing_rules[*]}")
+            printf ']}\n'
             exit 1
         fi
         ;;

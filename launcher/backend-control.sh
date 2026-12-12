@@ -115,11 +115,32 @@ case "${1:-}" in
         fi
         api=${NIBU_API_BINARY:-$api_dir/Photobox.Bridge.ApiServer}
         api_dir=$(dirname -- "$api")
+        worker_dir="$root/booth/tools/camerabridge/Worker"
+        worker=${NIBU_WORKER_BINARY:-$worker_dir/CameraWorker}
+        worker_log="$root/logs/Worker_log.txt"
+        api_log="$root/logs/ApiServer_log.txt"
         if [[ ! -x $api ]]; then
             printf 'Bridge API fehlt oder ist nicht ausführbar: %s\n' "$api" >&2
             exit 1
         fi
-        start_service bridge "$api_dir" "$api"
+        if [[ ! -x $worker ]]; then
+            printf 'Camera Worker fehlt oder ist nicht ausführbar: %s\n' "$worker" >&2
+            exit 1
+        fi
+        mkdir -p -- "$root/logs"
+        start_service bridge "$api_dir" "$api" \
+            --headless true --one-instance true \
+            "--Bridge:BindAddress=127.0.0.1" \
+            "--Bridge:Port=$BRIDGE_PORT" \
+            "--Bridge:PipeName=Photobox.CameraBridge.CommandPipe" \
+            "--Bridge:MjpegPath=/live.mjpg" \
+            "--Logging:LogFile=$api_log" \
+            "--Worker:ExePath=$worker" \
+            "--Worker:Args=--one-instance --no-select --headless --log=$worker_log" \
+            "--Worker:AutoStartOnBoot=true" \
+            "--Worker:AutoStartWhenUnreachable=true" \
+            "--Worker:StartCooldownMs=8000" \
+            "--Worker:FailThreshold=3"
         start_service python "$python_dir" "$python" "$python_dir/python_server.py" "$PY_PORT"
         start_service rescue "$python_dir" "$python" "$python_dir/watchdog_server.py"
         start_service caddy "$root" "$caddy" run --config "$root/Caddy/Caddyfile" --adapter caddyfile

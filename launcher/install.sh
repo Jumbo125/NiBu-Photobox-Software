@@ -9,6 +9,7 @@ for file in \
     "$PHOTOBOX_ROOT/booth/tools/camerabridge/APIServer/Photobox.Bridge.ApiServer" \
     "$PHOTOBOX_ROOT/booth/tools/camerabridge/Worker/CameraWorker" \
     "$PHOTOBOX_ROOT/booth/tools/camerabridge/Worker/gphoto2" \
+    "$PHOTOBOX_ROOT/booth/tools/camerabridge/Cli/CameraBridgeCli" \
     "$PHOTOBOX_ROOT"/booth/tools/python_portable/python_linux_*/bin/* \
     "$PHOTOBOX_ROOT"/caddy "$PHOTOBOX_ROOT"/caddy_*; do
     [[ -f $file ]] && chmod +x "$file" || true
