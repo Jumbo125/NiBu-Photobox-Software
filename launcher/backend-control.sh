@@ -91,6 +91,14 @@ caddy_program() {
 
 case "${1:-}" in
     start|web)
+        if python=$(portable_python); then
+            : # Release-Runtime: immer passend zur aktuellen CPU-Architektur.
+        elif [[ -x $python_dir/.venv/bin/python ]]; then
+            python="$python_dir/.venv/bin/python"
+        else
+            python=$(program python3)
+        fi
+        "$python" "$root/launcher/init_linux_configs.py" "$root"
         ports=$(configuration read)
         read -r CADDY_PORT BRIDGE_PORT PY_PORT watchdog_port <<< "$ports"
         export CADDY_PORT BRIDGE_PORT PY_PORT
@@ -105,13 +113,6 @@ case "${1:-}" in
             stop_units caddy
             start_service caddy "$root" "$caddy" run --config "$root/Caddy/Caddyfile" --adapter caddyfile
             exit 0
-        fi
-        if python=$(portable_python); then
-            : # Release-Runtime: immer passend zur aktuellen CPU-Architektur.
-        elif [[ -x $python_dir/.venv/bin/python ]]; then
-            python="$python_dir/.venv/bin/python"
-        else
-            python=$(program python3)
         fi
         api=${NIBU_API_BINARY:-$api_dir/Photobox.Bridge.ApiServer}
         api_dir=$(dirname -- "$api")

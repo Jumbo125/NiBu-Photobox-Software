@@ -1,0 +1,10 @@
+{
+  "active_event": {
+    "eventName": "Event",
+    "max_prints": 0,
+    "print_counter": 0,
+    "allow_reprint": false,
+    "multiple_print": 1,
+    "templateCount": 1
+  }
+}

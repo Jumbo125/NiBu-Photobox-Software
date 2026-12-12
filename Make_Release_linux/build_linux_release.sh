@@ -91,10 +91,18 @@ exclude_patterns=(
     '*.exe' '*.dll' '*.pdb' '*.bat' '*.cmd' '*.ps1' '*.lnk' '*.php' '*.bak'
     '*.bak.*' '*.lock' '*.log' '*.dmp' desktop.ini 'ApiServer_log*.txt' 'Worker_log*.txt'
 )
+config_seed_paths=(
+    launcher/init_linux_configs.py
+    launcher/linux-defaults/config.json
+    launcher/linux-defaults/camera_config.json
+    launcher/linux-defaults/render_config.json
+    launcher/linux-defaults/active_event_config.json
+)
 required_common=(
     Caddy/Caddyfile booth/index.html booth/editor/editor.html
     booth/tools/python_portable/python_server.py booth/tools/python_portable/watchdog_server.py
     launcher/backend-control.sh launcher/common.sh launcher/install.sh
+    "${config_seed_paths[@]}"
 )
 required_architecture=(
     "$caddy_source" "$launcher_root/$launcher_binary" "$launcher_root/start_launcher.sh"
@@ -192,6 +200,16 @@ for component in APIServer Worker Cli; do
     add_tree "$root/booth/tools/camerabridge_linux/$component/$bridge_runtime" "booth/tools/camerabridge/$component"
 done
 add_file "$root/booth/tools/camerabridge_linux/stream.html" 'booth/tools/camerabridge/stream.html'
+# booth/uploads bleibt ausgeschlossen (Nutzdaten); nur die Standard-Hintergruende
+# kommen wie beim Windows-Release mit ins Paket.
+for upload in \
+    .gitkeep \
+    Desktop_Hintergrund2_20260114_131234_6504.jpg \
+    Desktop_Hintergrund_Neu_20260114_130744_eff4.jpg \
+    Desktop_Hintergrund_Neu_20260114_131244_51d3.jpg \
+    Desktop_Hintergrund_Neu_20260114_131244_51d3_20260120_150640_f6fa.jpg; do
+    add_file "$root/booth/uploads/$upload" "booth/uploads/$upload"
+done
 add_generated_file start_launcher.sh
 
 required_package_paths=(
@@ -203,6 +221,7 @@ required_package_paths=(
     booth/tools/camerabridge/APIServer/Photobox.Bridge.ApiServer
     booth/tools/camerabridge/Worker/CameraWorker booth/tools/camerabridge/Cli/CameraBridgeCli
     launcher/backend-control.sh launcher/common.sh launcher/install.sh
+    "${config_seed_paths[@]}"
 )
 for required in "${required_package_paths[@]}"; do
     found=false
