@@ -99,6 +99,8 @@ required_common=(
 required_architecture=(
     "$caddy_source" "$launcher_root/$launcher_binary" "$launcher_root/start_launcher.sh"
     "$launcher_root/lib/$launcher_library" "$launcher_root/plugins/$launcher_library"
+    "$launcher_root/lib/$launcher_library/libQt6Core.so.6"
+    "$launcher_root/plugins/$launcher_library/platforms/libqxcb.so"
     "$browser_root/fotobox-qtwebengine-host"
     "booth/tools/python_portable/$python_runtime/bin/python3"
     'booth/tools/camerabridge_linux/stream.html'
@@ -194,6 +196,7 @@ add_generated_file start_launcher.sh
 
 required_package_paths=(
     start_launcher.sh nibu-launcher caddy lib plugins Caddy/Caddyfile booth/index.html
+    lib/libQt6Core.so.6 plugins/platforms/libqxcb.so
     browser/fotobox-qtwebengine-host
     booth/editor/editor.html booth/tools/python_portable/python_server.py
     booth/tools/python_portable/watchdog_server.py
@@ -293,4 +296,16 @@ mkdir -p -- "$output_dir"
 archive_path="$output_dir/NiBu_Photobox_linux_${architecture}_v${version}_$(date +%d_%m_%Y).tar.gz"
 rm -f -- "$archive_path"
 tar -czf "$archive_path" -C "$stage" .
+
+# Die Launcher-Runtime kommt aus launcher/linux-<arch>/lib/<runtime> bzw.
+# plugins/<runtime>, wird im Release aber bewusst nach lib/ und plugins/
+# abgeflacht. Die Kontrolle des fertigen Archivs verhindert stille, unvoll-
+# staendige Releases, etwa wenn sich die Staging-Logik spaeter aendert.
+archive_entries=$(tar -tzf "$archive_path")
+for required in lib/libQt6Core.so.6 plugins/platforms/libqxcb.so; do
+    if ! grep -Fxq "./$required" <<<"$archive_entries"; then
+        printf 'Pfad fehlt im fertigen Archiv: %s\n' "$required" >&2
+        exit 1
+    fi
+done
 printf 'Archiv erstellt: %s\n' "$archive_path"
