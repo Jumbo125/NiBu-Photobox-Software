@@ -4,6 +4,19 @@ set -euo pipefail
 root=${PHOTOBOX_ROOT:?}
 launcher=${NIBU_LAUNCHER:?}
 config_dir=${XDG_CONFIG_HOME:-"$HOME/.config"}/systemd/user
+
+# Ensure a user systemd/D-Bus session exists even when run without an
+# interactive login (e.g. as root from a non-graphical context).
+if [[ -z ${XDG_RUNTIME_DIR:-} || -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+    loginctl enable-linger "$(id -un)" >/dev/null 2>&1 || true
+    export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+    tries=10
+    while [[ ! -S $XDG_RUNTIME_DIR/bus ]]; do
+        (( tries-- > 0 )) || { echo "User-D-Bus-Session konnte nicht gestartet werden." >&2; exit 2; }
+        sleep 1
+    done
+fi
 hash=$(printf '%s' "$root" | sha256sum)
 unit="nibu-photobox-watchdog-${hash:0:16}.service"
 unit_path="$config_dir/$unit"
