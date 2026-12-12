@@ -10,9 +10,17 @@ fail() {
 
 (( EUID == 0 )) || fail "Diese UFW-Aktion benötigt Administratorrechte."
 
+wait_for_dpkg_lock() {
+    exec 8>/var/lib/dpkg/lock-frontend
+    flock -w 60 8 || fail "dpkg ist dauerhaft durch einen anderen Prozess gesperrt."
+    exec 8>&-
+}
+
 if ! command -v ufw >/dev/null; then
     echo "WARNUNG: UFW ist nicht installiert, wird jetzt automatisch installiert und aktiviert." >&2
+    wait_for_dpkg_lock
     DEBIAN_FRONTEND=noninteractive apt-get update -qq >&2 || fail "UFW konnte nicht installiert werden (apt-get update fehlgeschlagen)."
+    wait_for_dpkg_lock
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ufw >&2 || fail "UFW konnte nicht installiert werden."
     command -v ufw >/dev/null || fail "UFW ist nach der Installation weiterhin nicht verfügbar."
     LC_ALL=C ufw --force enable >&2 || fail "UFW konnte nicht aktiviert werden."
