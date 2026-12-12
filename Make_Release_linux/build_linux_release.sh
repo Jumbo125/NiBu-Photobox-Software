@@ -58,6 +58,7 @@ fi
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 root=$(cd -- "$script_dir/.." && pwd -P)
+browser_root="browser/linux-$architecture"
 
 exclude_dirs=(
     .git .agents .claude .vscode .github DEV test Make_Release Make_Release_linux
@@ -98,6 +99,7 @@ required_common=(
 required_architecture=(
     "$caddy_source" "$launcher_root/$launcher_binary" "$launcher_root/start_launcher.sh"
     "$launcher_root/lib/$launcher_library" "$launcher_root/plugins/$launcher_library"
+    "$browser_root/fotobox-qtwebengine-host"
     "booth/tools/python_portable/$python_runtime/bin/python3"
     'booth/tools/camerabridge_linux/stream.html'
     "booth/tools/camerabridge_linux/APIServer/$bridge_runtime/Photobox.Bridge.ApiServer"
@@ -183,6 +185,7 @@ add_file "$root/$caddy_source" caddy
 add_file "$root/$launcher_root/$launcher_binary" nibu-launcher
 add_tree "$root/$launcher_root/lib/$launcher_library" lib
 add_tree "$root/$launcher_root/plugins/$launcher_library" plugins
+add_tree "$root/$browser_root" browser
 for component in APIServer Worker Cli; do
     add_tree "$root/booth/tools/camerabridge_linux/$component/$bridge_runtime" "booth/tools/camerabridge/$component"
 done
@@ -191,6 +194,7 @@ add_generated_file start_launcher.sh
 
 required_package_paths=(
     start_launcher.sh nibu-launcher caddy lib plugins Caddy/Caddyfile booth/index.html
+    browser/fotobox-qtwebengine-host
     booth/editor/editor.html booth/tools/python_portable/python_server.py
     booth/tools/python_portable/watchdog_server.py
     booth/tools/camerabridge/APIServer/Photobox.Bridge.ApiServer
@@ -222,6 +226,7 @@ printf '  %s Dateien (%s MB) werden eingepackt, %s uebersprungen.\n' "${#package
 printf '  Architektur: %s\n' "$architecture"
 printf '  Python: booth/tools/python_portable/%s\n' "$python_runtime"
 printf '  Launcher: nibu-launcher, lib/, plugins/ (ohne Architektur-Zwischenordner)\n'
+printf '  Browser: %s -> browser/\n' "$browser_root"
 printf '  gphoto2-Symlinks fuer das Staging: %s\n' "${#staged_symlink_targets[@]}"
 
 if $dry_run; then
@@ -271,7 +276,7 @@ exec "$root/nibu-launcher" "$@"
 EOF
     fi
     case "$destination" in
-        *.sh|start_launcher.sh|nibu-launcher|caddy|\
+        *.sh|start_launcher.sh|nibu-launcher|caddy|browser/fotobox-qtwebengine-host|\
         booth/tools/camerabridge/APIServer/Photobox.Bridge.ApiServer|\
         booth/tools/camerabridge/Worker/CameraWorker|\
         booth/tools/camerabridge/Cli/CameraBridgeCli|\
