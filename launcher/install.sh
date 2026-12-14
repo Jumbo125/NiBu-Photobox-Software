@@ -17,4 +17,5 @@ done
 
 configuration preflight
 configuration install "$@"
+bash "$script_dir/init_linux_configs.sh"
 bash "$script_dir/watchdog-task.sh" task_install

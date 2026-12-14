@@ -14,18 +14,20 @@ unit_name() {
 }
 
 stop_units() {
-    local service unit status result=0
+    local service unit status
+    local -a units=()
     for service in "$@"; do
         unit=$(unit_name "$service")
-        if status=$(systemctl --user show --property=LoadState --value "$unit"); then
-            if [[ $status != not-found ]]; then
-                systemctl --user stop "$unit" || result=1
-            fi
-        else
-            result=1
+        if ! status=$(systemctl --user show --property=LoadState --value "$unit"); then
+            # Auch bei einer fehlgeschlagenen Statusabfrage die Unit zu stoppen versuchen.
+            units+=("$unit")
+        elif [[ $status != not-found ]]; then
+            units+=("$unit")
         fi
     done
-    return "$result"
+    if ((${#units[@]})); then
+        systemctl --user stop -- "${units[@]}"
+    fi
 }
 
 start_service() {
@@ -45,6 +47,7 @@ start_service() {
         --working-directory="$dir" --setenv="CADDY_PORT=${CADDY_PORT:?}" \
         --setenv="BRIDGE_PORT=$BRIDGE_PORT" --setenv="PY_PORT=$PY_PORT" \
         --setenv=PYTHONUNBUFFERED=1 --property=Restart=on-failure --property=RestartSec=2s \
+        --property=KillMode=control-group --property=TimeoutStopSec=15s \
         --property="StandardOutput=$output" \
         --property="StandardError=$output" -- "$@"
     printf '%s gestartet. Log: %s\n' "$unit" "$root/logs/$name.log"
@@ -56,14 +59,6 @@ program() {
     else
         command -v "$1"
     fi
-}
-
-runtime_architecture() {
-    case "$(uname -m)" in
-        x86_64|amd64) printf '%s' amd64 ;;
-        aarch64|arm64) printf '%s' arm64 ;;
-        *) return 1 ;;
-    esac
 }
 
 portable_python() {
@@ -91,14 +86,7 @@ caddy_program() {
 
 case "${1:-}" in
     start|web)
-        if python=$(portable_python); then
-            : # Release-Runtime: immer passend zur aktuellen CPU-Architektur.
-        elif [[ -x $python_dir/.venv/bin/python ]]; then
-            python="$python_dir/.venv/bin/python"
-        else
-            python=$(program python3)
-        fi
-        "$python" "$root/launcher/init_linux_configs.py" "$root"
+        bash "$script_dir/init_linux_configs.sh"
         ports=$(configuration read)
         read -r CADDY_PORT BRIDGE_PORT PY_PORT watchdog_port <<< "$ports"
         export CADDY_PORT BRIDGE_PORT PY_PORT
@@ -113,6 +101,13 @@ case "${1:-}" in
             stop_units caddy
             start_service caddy "$root" "$caddy" run --config "$root/Caddy/Caddyfile" --adapter caddyfile
             exit 0
+        fi
+        if python=$(portable_python); then
+            : # Release-Runtime: immer passend zur aktuellen CPU-Architektur.
+        elif [[ -x $python_dir/.venv/bin/python ]]; then
+            python="$python_dir/.venv/bin/python"
+        else
+            python=$(program python3)
         fi
         api=${NIBU_API_BINARY:-$api_dir/Photobox.Bridge.ApiServer}
         api_dir=$(dirname -- "$api")

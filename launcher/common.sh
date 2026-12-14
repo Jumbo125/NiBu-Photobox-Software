@@ -22,3 +22,11 @@ export PHOTOBOX_ROOT NIBU_LAUNCHER
 configuration() {
     "$NIBU_LAUNCHER" --config --root "$PHOTOBOX_ROOT" "$@"
 }
+
+runtime_architecture() {
+    case "$(uname -m)" in
+        x86_64|amd64) printf '%s' amd64 ;;
+        aarch64|arm64) printf '%s' arm64 ;;
+        *) return 1 ;;
+    esac
+}

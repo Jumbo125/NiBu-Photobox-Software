@@ -92,7 +92,7 @@ exclude_patterns=(
     '*.bak.*' '*.lock' '*.log' '*.dmp' desktop.ini 'ApiServer_log*.txt' 'Worker_log*.txt'
 )
 config_seed_paths=(
-    launcher/init_linux_configs.py
+    launcher/init_linux_configs.sh
     launcher/linux-defaults/config.json
     launcher/linux-defaults/camera_config.json
     launcher/linux-defaults/render_config.json
