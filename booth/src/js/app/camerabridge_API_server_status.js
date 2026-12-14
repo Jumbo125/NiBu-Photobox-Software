@@ -33,6 +33,15 @@
   PB._bridgeCheckXhr = PB._bridgeCheckXhr || null;
   PB._bridgeLastHealth = PB._bridgeLastHealth || null;
 
+  const LIVEVIEW_POLL_INTERVAL_MS = 500;
+  const LIVEVIEW_POLL_DURATION_MS = 3000;
+  let liveviewPoll = null;
+  let pollRequestInFlight = false;
+
+  function cameraKey(status) {
+    return status?.serial || status?.source?.serial || status?.selected || null;
+  }
+
   // --- Debug Helpers ---
   PB._bridgeFmtDelay = function (ms) {
     // Debug-Ausgabe (keine UI-Texte)
@@ -50,6 +59,11 @@
     if (!PB._bridgePolling) return;
 
     if (PB._bridgePollTimer) clearTimeout(PB._bridgePollTimer);
+    if (liveviewPoll && performance.now() + LIVEVIEW_POLL_INTERVAL_MS < liveviewPoll.deadline) {
+      PB._bridgePollTimer = setTimeout(PB._bridgePollTick, LIVEVIEW_POLL_INTERVAL_MS);
+      return;
+    }
+    liveviewPoll = null;
     const planned = PB._bridgeJitter(PB._bridgePollDelay);
 
     // Debug: nur loggen, wenn sich Delay ändert (sonst Spam)
@@ -71,7 +85,8 @@
   };
 
   PB._bridgePollTick = function () {
-    if (!PB._bridgePolling) return;
+    if (!PB._bridgePolling || pollRequestInFlight) return;
+    pollRequestInFlight = true;
 
     PB._dbg &&
       PB._dbg(
@@ -85,6 +100,13 @@
 
     // Erfolgreich => zurück auf normal (5s)
     req.done(function (s) {
+      if (liveviewPoll) {
+        const cameraChanged = liveviewPoll.camera && liveviewPoll.camera !== cameraKey(s);
+        if (cameraChanged || (s?.liveViewRunning && s?.framesActive)) {
+          liveviewPoll = null;
+        }
+      }
+
       PB._dbg &&
         PB._dbg(
           "[check bridge] OK",
@@ -110,6 +132,7 @@
 
     // Fehler => exponentieller Backoff bis max 5 Minuten
     req.fail(function (xhr, statusText, errThrown) {
+      liveviewPoll = null;
       const errMsg =
         errThrown && errThrown.message
           ? errThrown.message
@@ -143,6 +166,7 @@
 
     // Nächster Poll erst, wenn dieser fertig ist
     req.always(function () {
+      pollRequestInFlight = false;
       PB._dbg && PB._dbg("[check bridge] done (schedule next)");
       PB._bridgeScheduleNext();
     });
@@ -171,6 +195,7 @@
     PB._dbg && PB._dbg("[check bridge] polling STOP");
 
     PB._bridgePolling = false;
+    liveviewPoll = null;
     if (PB._bridgePollTimer) clearTimeout(PB._bridgePollTimer);
 
     PB._bridgePollTimer = null;
@@ -419,6 +444,20 @@ const refreshDeviceFromConfig = () => {
       });
 
     return PB._bridgeCheckXhr;
+  };
+
+  PB.bridgePollForLiveviewStart = function () {
+    liveviewPoll = {
+      deadline: performance.now() + LIVEVIEW_POLL_DURATION_MS,
+      camera: cameraKey(PB._bridgeLastHealth?.rawStatus),
+    };
+    PB.bridgePollResetAndNow("liveview_start");
+  };
+
+  PB.cancelLiveviewStartPolling = function () {
+    if (!liveviewPoll) return;
+    liveviewPoll = null;
+    if (!pollRequestInFlight) PB._bridgeScheduleNext();
   };
 
   PB.bridgePollResetAndNow = function (reason) {
