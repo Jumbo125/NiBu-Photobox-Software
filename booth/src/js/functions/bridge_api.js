@@ -377,10 +377,13 @@
 
   // LiveView
   PB.bridge.liveviewStart = async function () {
-    return postRoute('bridge_liveview_start', null);
+    const result = await postRoute('bridge_liveview_start', null);
+    PB.bridgePollForLiveviewStart?.();
+    return result;
   };
 
   PB.bridge.liveviewStop = async function () {
+    PB.cancelLiveviewStartPolling?.();
     return postRoute('bridge_liveview_stop', null);
   };
 
