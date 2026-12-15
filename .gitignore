@@ -147,3 +147,4 @@ launcher/linux-amd64
 launcher/linux-arm64
 /caddy_amd
 /caddy_arm
+launcher_linux/
