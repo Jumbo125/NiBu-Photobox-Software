@@ -371,7 +371,6 @@
           liveviewToggleBusy = true;
 
           let fallbackLiveState = null;
-          let waitingForLiveview = false;
 
           try {
             setBtnIcon("busy");
@@ -381,7 +380,6 @@
             if (polled !== null) isOn = polled;
 
             if (isOn) {
-              PB.cancelLiveviewStartPolling?.();
               await api.stop();
               fallbackLiveState = false;
             } else {
@@ -394,8 +392,6 @@
               }
 
               await api.start();
-              waitingForLiveview = true;
-              PB.bridgePollForLiveviewStart?.();
 
               if (
                 PB.preview &&
@@ -429,7 +425,6 @@
               e,
             );
           } finally {
-            if (waitingForLiveview) PB.cancelLiveviewStartPolling?.();
             hideLiveviewWaiting();
             liveviewToggleBusy = false;
             refreshState(fallbackLiveState);
