@@ -27,7 +27,7 @@ if (-not (Test-Path -LiteralPath $ConfigPath)) {
 # (for example booth_alt_nicht_ändern).  Windows PowerShell 5.1 otherwise
 # reads it as the active ANSI code page and would fail to exclude that folder.
 $Package = Get-Content -LiteralPath $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
-foreach ($property in @('packageName', 'defaultPorts', 'excludeDirs', 'excludeFiles', 'excludeFilePatterns', 'includeFiles', 'requiredSourcePaths', 'requiredPackagePaths', 'generatedFiles')) {
+foreach ($property in @('packageName', 'defaultPorts', 'excludeDirs', 'excludeFiles', 'excludeFilePatterns', 'forbiddenPackagePaths', 'packagePathMappings', 'includeFiles', 'requiredSourcePaths', 'requiredPackagePaths', 'generatedFiles')) {
     if ($null -eq $Package.$property) { throw "release-package.json: Eigenschaft '$property' fehlt." }
 }
 
@@ -57,11 +57,41 @@ $PortReplacements = @{
 }
 $ExcludeDirsFull = @($Package.excludeDirs | ForEach-Object { (Join-Path $BaseDir $_).TrimEnd('\') })
 $ExcludeFilesFull = @($Package.excludeFiles | ForEach-Object { Join-Path $BaseDir $_ })
+$ForbiddenPackagePaths = @($Package.forbiddenPackagePaths | ForEach-Object { $_.Replace('/', '\').Trim('\') })
+$PackagePathMappings = @($Package.packagePathMappings)
 $IncludeFilesFull = @($Package.includeFiles | ForEach-Object { Join-Path $BaseDir $_ })
 $SelectedFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
 $SelectedFilePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $UnreadableDirectories = [System.Collections.Generic.List[string]]::new()
 $SkippedCount = 0
+
+function Test-IsForbiddenPackagePath {
+    param([string]$RelativePath)
+    $normalizedPath = $RelativePath.Replace('/', '\').Trim('\')
+    foreach ($forbiddenPath in $ForbiddenPackagePaths) {
+        if ($normalizedPath -eq $forbiddenPath -or $normalizedPath.StartsWith("$forbiddenPath\", [System.StringComparison]::OrdinalIgnoreCase)) {
+            return $true
+        }
+    }
+    return $false
+}
+
+function Get-PackageRelativePath {
+    param([string]$FullPath)
+    $relativePath = Get-RelativePath -FullPath $FullPath
+    foreach ($mapping in $PackagePathMappings) {
+        if ([string]::IsNullOrWhiteSpace($mapping.source) -or [string]::IsNullOrWhiteSpace($mapping.destination)) {
+            throw 'release-package.json: Jeder packagePathMappings-Eintrag benoetigt source und destination.'
+        }
+        $sourcePath = $mapping.source.Replace('/', '\').Trim('\')
+        $destinationPath = $mapping.destination.Replace('/', '\').Trim('\')
+        if ($relativePath -eq $sourcePath) { return $destinationPath }
+        if ($relativePath.StartsWith("$sourcePath\", [System.StringComparison]::OrdinalIgnoreCase)) {
+            return (Join-Path $destinationPath $relativePath.Substring($sourcePath.Length).TrimStart('\'))
+        }
+    }
+    return $relativePath
+}
 
 function Add-PackagedFiles {
     param([string]$DirectoryPath)
@@ -98,6 +128,17 @@ foreach ($includeFile in $IncludeFilesFull) {
 if ($UnreadableDirectories.Count) {
     throw ("Release wird nicht unvollstaendig erstellt. Keine Leseberechtigung fuer:`n - " + ($UnreadableDirectories -join "`n - "))
 }
+$forbiddenSelectedFiles = [System.Collections.Generic.List[string]]::new()
+foreach ($item in $SelectedFiles) {
+    $relativePath = Get-RelativePath -FullPath $item.FullName
+    $packageRelativePath = Get-PackageRelativePath -FullPath $item.FullName
+    if ((Test-IsForbiddenPackagePath -RelativePath $relativePath) -or (Test-IsForbiddenPackagePath -RelativePath $packageRelativePath)) {
+        [void]$forbiddenSelectedFiles.Add("$relativePath -> $packageRelativePath")
+    }
+}
+if ($forbiddenSelectedFiles.Count) {
+    throw ("Release enthaelt ausgeschlossene Linux-Datei(en): " + ($forbiddenSelectedFiles -join '; '))
+}
 $sizeMb = [Math]::Round((($SelectedFiles | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
 Write-Host ("  {0} Dateien ({1} MB) werden eingepackt, {2} uebersprungen." -f $SelectedFiles.Count, $sizeMb, $SkippedCount) -ForegroundColor Green
 Write-Host "  Ausgabedatei: $ZipPath"
@@ -112,14 +153,22 @@ New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
 try {
     Write-Host 'Kopiere nach Staging-Ordner...' -ForegroundColor Yellow
+    $packagedDestinationPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($item in $SelectedFiles) {
-        $destination = Join-Path $StagingDir (Get-RelativePath -FullPath $item.FullName)
+        $packageRelativePath = Get-PackageRelativePath -FullPath $item.FullName
+        if (-not $packagedDestinationPaths.Add($packageRelativePath)) {
+            throw "Mehrere Quelldateien haben dasselbe Paket-Ziel: $packageRelativePath"
+        }
+        $destination = Join-Path $StagingDir $packageRelativePath
         $destinationDir = Split-Path -Parent $destination
         if (-not (Test-Path -LiteralPath $destinationDir)) { New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null }
         Copy-Item -LiteralPath $item.FullName -Destination $destination -Force
     }
 
     foreach ($generatedFile in $Package.generatedFiles) {
+        if (Test-IsForbiddenPackagePath -RelativePath $generatedFile.destination) {
+            throw "Eine generierte Datei liegt in einem fuer Windows ausgeschlossenen Pfad: $($generatedFile.destination)"
+        }
         $sourcePath = Join-Path $BaseDir $generatedFile.source
         $destinationPath = Join-Path $StagingDir $generatedFile.destination
         $content = Get-Content -LiteralPath $sourcePath -Raw

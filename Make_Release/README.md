@@ -33,6 +33,16 @@ Es wird alles aufgenommen, ausser den dort ausgeschlossenen Ordnern und
 Dateien. Die Datei definiert auch die Pflichtdateien, die erzeugten
 Standardkonfigurationen und die Standardports.
 
+Der Windows-Builder schliesst die Linux-Builddaten konsequent aus: den
+Ordner `Make_Release_linux`, Linux-Runtimes unter `booth/tools`, die
+Linux-Varianten von Launcher und Browser sowie die Caddy-Binaries `caddy_amd`
+und `caddy_arm`. Fuer Windows wird dabei ausschliesslich die Laufzeit unter
+`booth/tools/python_portable/python_windows` verwendet; deren Inhalte landen
+im Paket direkt unter `booth/tools/python_portable`. Die Liste
+`forbiddenPackagePaths` sichert diese Trennung zusaetzlich ab: Falls ein
+solcher Pfad trotz einer geaenderten Ausschlussregel
+ausgewaehlt wuerde, bricht der Build vor dem Erstellen des ZIPs ab.
+
 Die Release-Konfiguration dieses Branches verwendet ausschliesslich Caddy,
 Camera-Bridge, den Python-Hauptserver und den Python-Watchdog:
 

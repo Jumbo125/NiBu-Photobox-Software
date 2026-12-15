@@ -88,6 +88,8 @@ launcher/edge_kiosk_profile/
 # Erzeugte Release-Pakete bleiben lokal. Die README erklaert den Download ueber GitHub Releases.
 /Make_Release/Release/*
 !/Make_Release/Release/README.md
+/Make_Release_linux/Release/*
+!/Make_Release_linux/Release/README.md
 
 
 /NibuBox_Autostart.lnk
